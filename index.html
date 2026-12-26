@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Palpitômetro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%230b5d3b'/%3E%3Ccircle cx='50' cy='50' r='26' fill='%23fff'/%3E%3Cpath d='M50 36l13 10-5 15H42l-5-15z' fill='%2312201a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f4,#0c1712);--card:light-dark(#ffffff,#13241c);--ink:light-dark(#12201a,#e6efe9);--muted:light-dark(#4a5a52,#a9bbb1);--line:light-dark(#d5ddd8,#2a4237);--soft:light-dark(#eaf0ec,#1a2f25);--g:#0b5d3b;--gi:light-dark(#0b5d3b,#7fd4a8);--y:#ffcc00;--warn:light-dark(#7a4b00,#ffd36b);--warnbg:light-dark(#fff6cc,#3a300c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;line-height:1.05;margin:0}
+h2{font-size:30px}h3{font-size:21px}
+p{margin:0}
+a{color:var(--gi)}
+header{background:var(--g);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{padding:22px 0 0;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+.top h1{font-size:44px}
+.top span{color:#cfe6da}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0}
+nav button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px 12px 0 0;background:transparent;color:#fff;font:600 16px Barlow,sans-serif;cursor:pointer}
+nav button[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav button:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
+.note{background:var(--warnbg);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:15px}
+main{padding:22px 0 60px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button.b,.b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gi);background:transparent;color:var(--gi);font:600 16px Barlow,sans-serif;cursor:pointer}
+button.p{background:var(--g);color:#fff;border-color:var(--g)}
+button.d{border-color:#b3261e;color:light-dark(#b3261e,#ff9b94)}
+button[disabled]{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+input,select,textarea{font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+textarea{padding:8px 10px;width:100%}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+label.f input,label.f select{color:var(--ink)}
+.sc{width:58px;text-align:center;font-size:20px;font-weight:700;padding:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;font-weight:700;font-size:18px}
+.match .r{text-align:right}
+.score{font-family:'Barlow Condensed',sans-serif;font-size:30px;background:var(--soft);border-radius:10px;padding:2px 12px;min-width:92px;text-align:center}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--soft)}
+.tag.open{background:light-dark(#d9f2e4,#16442f);color:var(--gi)}
+.tag.warn{background:var(--warnbg);color:var(--warn)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.bd{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:700}
+.bd svg{width:30px;height:30px}
+.up{color:light-dark(#0b7a46,#7fd4a8);font-weight:700}.down{color:light-dark(#b3261e,#ff9b94);font-weight:700}
+.gal{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.medal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.medal svg{width:180px;height:180px}
+.heroart{background:var(--g);border-radius:20px;padding:0;overflow:hidden;margin-bottom:22px}
+.heroart svg{display:block;width:100%;height:auto}
+.hero{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-items:start}
+.pos{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700}
+.lead{font-size:18px}
+.linkbox{word-break:break-all;font-size:14px;background:var(--soft);border-radius:8px;padding:8px 10px}
+.center{max-width:560px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){.top h1{font-size:34px}table{font-size:13px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>Palpitômetro</h1><span id="sub"></span></div>
+    <nav aria-label="Telas" id="nav"></nav>
+  </div>
+</header>
+<main class="wrap" id="main"><p>Carregando…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+// Supabase: endereço e chave publicável (feita para ficar no navegador; os dados são protegidos no banco)
+const SB_URL='https://okprqosgfvnjcropohrq.supabase.co', SB_KEY='sb_publishable_6-PccknjhFQfC4cjoLHGug_GGc-QNqv';
+const TKEY='palpitometro-token', TZ='America/Sao_Paulo';
+const M={
+ doblete:{name:'Doblete',rule:'Ganhou sozinho 2 critérios no mesmo jogo.',grp:'Por quantidade'},
+ hattrick:{name:'Hat-trick',rule:'Ganhou sozinho 3 critérios no mesmo jogo.',grp:'Por quantidade'},
+ poker:{name:'Poker-trick',rule:'Ganhou sozinho 4 critérios no mesmo jogo.',grp:'Por quantidade'},
+ chelem:{name:'Grand Chelem',rule:'Ganhou sozinho os 5 critérios no mesmo jogo.',grp:'Por quantidade'},
+ sniper:{name:'Sniper',rule:'O único critério que ganhou sozinho foi o placar exato.',grp:'Acerto único'},
+ unicornio:{name:'Unicórnio',rule:'O único critério que ganhou sozinho foi o resultado.',grp:'Acerto único'},
+ lobo:{name:'Lobo solitário',rule:'O único critério que ganhou sozinho foi o saldo ou os gols de um time.',grp:'Acerto único'}};
+const MK=Object.keys(M);
+// ordem da coluna de menções: da mais rara para a mais comum (igual à prévia)
+const ORDEM=['chelem','poker','unicornio','hattrick','doblete','sniper','lobo'];
+const ORDEM_E=['reirodada','rei','cravada'];
+const CRIT=['Placar exato','Resultado','Saldo','Gols time 1','Gols time 2'];
+
+function ball(cx,cy,r){const k=r/10;return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#12201a" stroke-width="${1.6*k}"/><path d="M${cx} ${cy-3.6*k}l${3.4*k} ${2.5*k}-${1.3*k} ${4*k}h-${4.2*k}l-${1.3*k}-${4*k}z" fill="#12201a"/><path d="M${cx} ${cy-3.6*k}V${cy-r}M${cx+3.4*k} ${cy-1.1*k}l${6*k}-${2*k}M${cx+2.1*k} ${cy+2.9*k}l${3.6*k} ${5.6*k}M${cx-2.1*k} ${cy+2.9*k}l-${3.6*k} ${5.6*k}M${cx-3.4*k} ${cy-1.1*k}l-${6*k}-${2*k}" stroke="#12201a" stroke-width="${1.3*k}" fill="none"/>`;}
+function star(cx,cy,r,f){let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1);}return `<path d="${d}Z" fill="${f}"/>`;}
+function medal(c1,c2,inner,label){return `<svg viewBox="0 0 120 120" role="img" aria-label="Selo ${label}"><circle cx="60" cy="60" r="57" fill="${c2}"/><circle cx="60" cy="60" r="50" fill="${c1}"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 5"/>${inner}</svg>`;}
+const ART={
+ doblete:()=>medal('#1f6fd1','#0e3f80',ball(45,60,17)+ball(75,60,17)+'<text x="60" y="104" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="15" fill="#fff">2</text>','Doblete'),
+ hattrick:()=>medal('#d1453b','#7c1f19',ball(38,36,9)+ball(60,28,9)+ball(82,36,9)+'<rect x="40" y="52" width="40" height="34" rx="3" fill="#12201a"/><rect x="40" y="74" width="40" height="6" fill="#ffcc00"/><rect x="26" y="84" width="68" height="8" rx="4" fill="#12201a"/>','Hat-trick'),
+ poker:()=>{let s='';[-27,-9,9,27].forEach((a,i)=>{s+=`<g transform="rotate(${a} 60 100)"><rect x="45" y="30" width="30" height="44" rx="4" fill="#fff" stroke="#2a1758" stroke-width="1.5"/>${ball(60,52,7)}<text x="49" y="40" font-family="Barlow Condensed" font-weight="700" font-size="9" fill="#2a1758">${i+1}</text></g>`});return medal('#6b3fb5','#3a1f6e',s,'Poker-trick');},
+ chelem:()=>{let s='<path d="M38 28 H82 V50 Q82 74 60 76 Q38 74 38 50 Z" fill="#ffcc00" stroke="#7a5a00" stroke-width="2.5" stroke-linejoin="round"/><path d="M38 34 Q24 34 26 48 Q28 60 42 62 M82 34 Q96 34 94 48 Q92 60 78 62" fill="none" stroke="#ffcc00" stroke-width="5" stroke-linecap="round"/><rect x="54" y="76" width="12" height="12" fill="#ffcc00" stroke="#7a5a00" stroke-width="2"/><rect x="40" y="88" width="40" height="10" rx="2" fill="#ffcc00" stroke="#7a5a00" stroke-width="2.5"/>';[[44,22],[52,18],[60,16],[68,18],[76,22]].forEach(p=>s+=star(p[0],p[1]-6,4.2,'#fff'));s+=star(60,50,10,'#7a5a00');return medal('#a07400','#5c4300',s,'Grand Chelem');},
+ sniper:()=>medal('#20352b','#0b1712','<circle cx="60" cy="60" r="38" fill="#fff"/><circle cx="60" cy="60" r="30" fill="#e8452c"/><circle cx="60" cy="60" r="22" fill="#fff"/><circle cx="60" cy="60" r="14" fill="#e8452c"/>'+ball(60,60,9)+'<path d="M60 14V26M60 94V106M14 60H26M94 60H106" stroke="#ffcc00" stroke-width="3.5" stroke-linecap="round"/>','Sniper'),
+ reirodada:()=>{const mug=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M12 -8h5a7 7 0 0 1 0 14h-5" fill="none" stroke="#7a5a00" stroke-width="4"/><rect x="-12" y="-16" width="24" height="34" rx="4" fill="#ffb400" stroke="#7a5a00" stroke-width="2"/><path d="M-6 -10V12M0 -10V12M6 -10V12" stroke="#ffe08a" stroke-width="2"/><circle cx="-8" cy="-17" r="6" fill="#fff"/><circle cx="0" cy="-20" r="7" fill="#fff"/><circle cx="8" cy="-17" r="6" fill="#fff"/></g>`;let s=mug(36,74,-18)+mug(84,74,18)+mug(60,68,0);s+='<path d="M44 34 L46 20 L53 27 L60 16 L67 27 L74 20 L76 34 Z" fill="#ffcc00" stroke="#7a5a00" stroke-width="2" stroke-linejoin="round"/><circle cx="26" cy="40" r="3" fill="#fff"/><circle cx="94" cy="42" r="2.5" fill="#fff"/><circle cx="32" cy="30" r="2" fill="#fff"/>';return medal('#1f6fd1','#0e3f80',s,'Rei da rodada');},
+ rei:()=>{let s='<path d="M24 86 L28 42 L44 62 L60 32 L76 62 L92 42 L96 86 Z" fill="#ffcc00" stroke="#7a5a00" stroke-width="2.5" stroke-linejoin="round"/><rect x="24" y="84" width="72" height="12" rx="3" fill="#ffcc00" stroke="#7a5a00" stroke-width="2.5"/>';[[28,38],[60,28],[92,38]].forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fff" stroke="#7a5a00" stroke-width="2"/>`);s+=ball(60,72,10)+'<circle cx="38" cy="90" r="3" fill="#e8452c"/><circle cx="82" cy="90" r="3" fill="#1f6fd1"/>';return medal('#0b5d3b','#063d26',s,'Rei da partida');},
+ cravada:()=>medal('#0b7a46','#064a2a','<rect x="18" y="86" width="84" height="16" rx="3" fill="#b07a3c" stroke="#6b4520" stroke-width="2"/><path d="M30 92h14M58 97h18M84 91h10" stroke="#6b4520" stroke-width="1.5"/><path d="M57 54 L63 54 L61.5 86 L58.5 86 Z" fill="#dfe4e6" stroke="#3a4a42" stroke-width="1.5"/><rect x="47" y="47" width="26" height="8" rx="2" fill="#dfe4e6" stroke="#3a4a42" stroke-width="2"/><g transform="rotate(32 60 38)"><rect x="44" y="28" width="34" height="15" rx="3" fill="#4a5a52" stroke="#1d2a24" stroke-width="2"/><rect x="66" y="-2" width="9" height="32" rx="3" fill="#c98a3b" stroke="#6b4520" stroke-width="2"/></g><path d="M38 44l-8-4M37 52h-9M40 59l-7 4M82 54l8-2" stroke="#ffcc00" stroke-width="3" stroke-linecap="round"/>','Cravada'),
+ unicornio:()=>medal('#d9488f','#7d1f52',star(30,34,5,'#fff')+star(88,80,4,'#fff')+star(92,30,3,'#fff')+'<path d="M38 98 L44 70 Q40 50 54 40 L62 34 Q80 34 90 52 L92 62 Q90 68 82 66 L74 64 L70 76 L66 98 Z" fill="#fff"/><path d="M60 36 L80 10 L68 40 Z" fill="#ffcc00" stroke="#7a5a00" stroke-width="1.5" stroke-linejoin="round"/><path d="M54 40 Q42 46 40 60 Q36 74 38 90" fill="none" stroke="#7d1f52" stroke-width="5" stroke-linecap="round"/><path d="M50 44 Q44 58 46 72" fill="none" stroke="#5ec8e6" stroke-width="4" stroke-linecap="round"/><circle cx="72" cy="48" r="3" fill="#12201a"/>','Unicórnio'),
+ lobo:()=>medal('#24365e','#101a33','<circle cx="82" cy="36" r="14" fill="#ffe9a8"/>'+star(32,30,3,'#fff')+star(48,22,2.4,'#fff')+'<path d="M12 100 Q48 82 108 96 L108 120 L12 120Z" fill="#0b1712"/><path d="M40 92 L44 76 L40 66 L46 58 L50 46 L46 34 L54 40 L60 32 L62 44 Q68 50 66 58 L74 64 L82 76 L84 92 Q74 86 66 88 L60 92 Z" fill="#0b1712"/><path d="M60 32 L56 22 L64 30 Z" fill="#0b1712"/>','Lobo solitário')};
+
+// ---------- estado vindo do banco ----------
+let token=null, state=null, skew=0, view='ranking', draft={}, pasted=null, armed=null, editing=null, newLink=null, busy=false;
+const now=()=>Date.now()+skew;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n3=x=>(Math.abs(x)<5e-10?0:x).toFixed(3).replace('.',',');
+const dtf=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function fmt(ms){const p={};dtf.formatToParts(ms).forEach(x=>p[x.type]=x.value);return `${p.weekday.replace('.','')}, ${p.day}/${p.month} · ${p.hour}h${p.minute}`;}
+function parts(ms){const f=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const p={};f.formatToParts(ms).forEach(x=>p[x.type]=x.value);return {d:`${p.year}-${p.month}-${p.day}`,t:`${p.hour}:${p.minute}`};}
+const T=(y,m,d,hm)=>Date.parse(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T${hm}:00-03:00`);
+const siteUrl=()=>location.origin+location.pathname;
+const linkFor=t=>siteUrl()+'#t='+t;
+
+async function rpc(fn,args){
+ const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+ const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+ if(!r.ok)throw new Error(j?.message||'Não consegui falar com o servidor. Tente de novo.');
+ return j;
+}
+function adopt(s){
+ const people=s.people.map(p=>({id:p.id,name:p.name,admin:p.admin,linked:p.linked}));
+ const games=s.games.map(g=>({id:g.id,rodada:g.rodada,t1:g.t1,t2:g.t2,ko:Date.parse(g.ko),r1:g.r1,r2:g.r2,n:g.n}));
+ const picks={};s.picks.forEach(k=>{(picks[k.g]??={})[k.p]={a:k.a,b:k.b,via:k.via,by:k.admin?'admin':'self',ok:k.ok,at:Date.parse(k.at)}});
+ const picked=new Set((s.picked||[]).map(x=>x[0]+'|'+x[1]));
+ skew=Date.parse(s.now)-Date.now();
+ state={comp:s.comp,me:s.me,people,games,picks,picked};
+}
+async function refresh(){const s=await rpc('get_state',{p_token:token});if(!s?.ok){state=null;return false}adopt(s);return true;}
+
+const byKo=()=>[...state.games].sort((a,b)=>a.ko-b.ko);
+const pname=id=>state.people.find(p=>p.id===id)?.name??'?';
+const started=g=>now()>=g.ko;
+const done=g=>g.r1!=null&&g.r2!=null;
+const full=k=>k&&k.a!=null&&k.b!=null&&k.a!==''&&k.b!=='';
+const hasPick=(g,p)=>state.me.admin?state.picked.has(g.id+'|'+p.id):full((state.picks[g.id]||{})[p.id]);
+
+// ---------- conta dos pontos (mesma da prévia e da planilha) ----------
+function calc(g){
+ if(!done(g))return null;
+ const P=state.picks[g.id]||{};
+ const rows=state.people.filter(p=>full(P[p.id])).map(p=>{const a=+P[p.id].a,b=+P[p.id].b;return{pid:p.id,a,b,
+  hit:[a===g.r1&&b===g.r2,Math.sign(a-b)===Math.sign(g.r1-g.r2),a-b===g.r1-g.r2,a===g.r1,b===g.r2],err:Math.abs(a-g.r1)+Math.abs(b-g.r2)}});
+ const cnt=[0,1,2,3,4].map(i=>rows.filter(r=>r.hit[i]).length), es=rows.reduce((s,r)=>s+r.err,0), out={};
+ rows.forEach(r=>{const pr=r.hit.map((h,i)=>h?1/cnt[i]:0),pen=es?-r.err/es:0,solo=r.hit.map((h,i)=>h&&cnt[i]===1),n=solo.filter(Boolean).length;
+  const m=n>=2?['','','doblete','hattrick','poker','chelem'][n]:n===1?(solo[0]?'sniper':solo[1]?'unicornio':'lobo'):null;
+  out[r.pid]={...r,pr,pen,solo,mention:m,total:pr.reduce((s,x)=>s+x,0)+pen+.5};});
+ const vals=Object.values(out).map(o=>o.total), best=vals.length?Math.max(...vals):0;
+ Object.values(out).forEach(o=>o.rei=Math.abs(o.total-best)<1e-9);
+ return {cnt,es,out};
+}
+function rodadas(){const m=new Map();byKo().forEach(g=>{if(!m.has(g.rodada))m.set(g.rodada,[]);m.get(g.rodada).push(g)});return [...m.entries()];}
+function totals(games){const t={};state.people.forEach(p=>t[p.id]=0);games.forEach(g=>{const c=calc(g);if(c)Object.values(c.out).forEach(o=>{if(o.pid in t)t[o.pid]+=o.total})});return t;}
+const posOf=(t,id)=>1+state.people.filter(q=>t[q.id]>t[id]+1e-9).length;
+function table(){
+ const rs=rodadas(), withRes=rs.filter(([,gs])=>gs.some(done));
+ const all=state.games.filter(done), t=totals(all);
+ let prev=null;if(withRes.length>1){const last=withRes[withRes.length-1][0];const prior=[];for(const [r,gs] of rs){if(r===last)break;prior.push(...gs)}prev=totals(prior);}
+ const stats={};state.people.forEach(p=>stats[p.id]={m:{},crav:0,rei:0,reiR:0,jogos:0});
+ all.forEach(g=>{const c=calc(g);Object.values(c.out).forEach(o=>{const s=stats[o.pid];if(!s)return;s.jogos++;if(o.hit[0])s.crav++;if(o.rei)s.rei++;if(o.mention)s.m[o.mention]=(s.m[o.mention]||0)+1;})});
+ const reisR=[];
+ withRes.forEach(([r,gs])=>{if(!gs.some(g=>calc(g)&&Object.keys(calc(g).out).length))return;const tt=totals(gs);const best=Math.max(...Object.values(tt));const ws=state.people.filter(p=>Math.abs(tt[p.id]-best)<1e-9);ws.forEach(p=>stats[p.id].reiR++);reisR.push({r,best,ws:ws.map(p=>p.name)});});
+ const rows=state.people.map(p=>({p,tot:t[p.id],pos:posOf(t,p.id),arrow:prev?posOf(prev,p.id)-posOf(t,p.id):null,s:stats[p.id]})).sort((a,b)=>a.pos-b.pos||a.p.name.localeCompare(b.p.name));
+ return {rows,reisR,count:all.length,prev:!!prev};
+}
+function heroArt(){
+ const inner=k=>ART[k]().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+ const place=(k,x,y,sz)=>`<g transform="translate(${x} ${y}) scale(${sz/120})">${inner(k)}</g><text x="${x+sz/2}" y="${y+sz+26}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="22" fill="#fff">${M[k].name}</text>`;
+ let stripes='';for(let i=0;i<10;i++)stripes+=`<rect x="${i*120}" y="0" width="60" height="460" fill="#fff" fill-opacity=".05"/>`;
+ return `<svg viewBox="0 0 1200 460" role="img" aria-label="Os selos das menções do palpitômetro sobre um gramado">${stripes}<rect x="20" y="20" width="1160" height="420" rx="14" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/><line x1="600" y1="20" x2="600" y2="440" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
+ <text x="50" y="70" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="34" fill="#ffcc00">Por quantidade</text><text x="640" y="70" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="34" fill="#ffcc00">Acerto único</text>
+ ${place('doblete',50,100,116)}${place('hattrick',180,100,116)}${place('poker',310,100,116)}${place('chelem',440,100,116)}
+ ${place('sniper',640,100,116)}${place('unicornio',770,100,116)}${place('lobo',900,100,116)}
+ <text x="50" y="320" font-family="Barlow,sans-serif" font-size="20" fill="#e6efe9">Critérios ganhos sozinho no mesmo jogo: 2, 3, 4 ou os 5.</text>
+ <text x="640" y="320" font-family="Barlow,sans-serif" font-size="20" fill="#e6efe9">Um único critério ganho sozinho.</text>
+ <g transform="translate(760 330) scale(${84/120})">${inner('cravada')}</g><text x="802" y="436" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="16" fill="#fff">Cravada</text>
+ <g transform="translate(900 330) scale(${84/120})">${inner('rei')}</g><text x="942" y="436" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="16" fill="#fff">Rei da partida</text>
+ <g transform="translate(1040 330) scale(${84/120})">${inner('reirodada')}</g><text x="1082" y="436" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="16" fill="#fff">Rei da rodada</text>
+ <text x="50" y="400" font-family="Barlow,sans-serif" font-size="18" fill="#cfe6da">Uma menção por pessoa em cada jogo. Reis e cravada são estatística.</text></svg>`;
+}
+const NM=k=>k==='rei'?'Rei da partida':k==='reirodada'?'Rei da rodada':k==='cravada'?'Cravada':M[k].name;
+function mini(k,n,show){const nm=NM(k);return `<span class="bd" title="${nm}${n?': '+n:''}">${ART[k]()}${show!==false&&n>=1?'×'+n:''}</span>`;}
+function mlabel(k){return `<span class="bd">${ART[k]()} ${NM(k)}</span>`;}
+
+// ---------- telas ----------
+const VIEWS=()=>[['ranking','Ranking'],['jogos','Jogos'],['palpitar','Palpitar'],['mencoes','Menções'],...(state?.me?.admin?[['admin','Admin']]:[]),['regras','Regras']];
+function renderNav(){document.getElementById('nav').innerHTML=state?VIEWS().map(([k,l])=>`<button data-go="${k}" ${view===k?'aria-current="page"':''}>${l}</button>`).join(''):'';}
+
+function vRanking(){
+ const tb=table();
+ const empty=!tb.count?`<div class="card"><h3>Nenhum jogo terminou ainda</h3><p>O ranking aparece quando o primeiro placar for lançado.</p><div class="row"><button class="b p" data-go="palpitar">Fazer meus palpites</button></div></div>`:'';
+ const body=tb.rows.map(r=>{const ar=r.arrow==null?'<span class="muted" title="Sem rodada anterior para comparar">–</span>':r.arrow>0?`<span class="up" aria-label="subiu ${r.arrow}">▲${r.arrow}</span>`:r.arrow<0?`<span class="down" aria-label="caiu ${-r.arrow}">▼${-r.arrow}</span>`:'<span class="muted" aria-label="manteve">=</span>';
+  const cnt={...r.s.m,rei:r.s.rei,reirodada:r.s.reiR,cravada:r.s.crav};const md=ORDEM.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join(''),es=ORDEM_E.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join('');
+  return `<tr${r.p.id===state.me.id?' style="background:var(--soft)"':''}><td class="pos">${r.pos}º</td><td>${ar}</td><th scope="row" style="font-size:17px">${esc(r.p.name)}</th><td class="n" style="font-weight:700;font-size:17px">${n3(r.tot)}</td><td class="n hide-s">${r.s.jogos}</td><td><div class="badges">${md||'<span class="muted small">—</span>'}</div></td><td><div class="badges">${es||'<span class="muted small">—</span>'}</div></td></tr>`}).join('');
+ const reis=tb.reisR.map(x=>`<li><strong>${esc(x.r)}:</strong> ${x.ws.map(esc).join(', ')} com ${n3(x.best)}</li>`).join('');
+ return `<div class="hero"><div class="card" style="gap:14px"><div class="row" style="justify-content:space-between"><h2>${esc(state.comp)}</h2><span class="tag">${tb.count} de ${state.games.length} jogos com placar</span></div>
+ <div class="scroll"><table><thead><tr><th>Pos.</th><th><span class="hide-s">Seta</span></th><th>Nome</th><th class="n">Pontos</th><th class="n hide-s">Jogos</th><th>Menções</th><th>Estatísticas</th></tr></thead><tbody>${body}</tbody></table></div>
+ <p class="small muted">Sem desempate: mesmo total, mesma posição. A seta compara com a posição no fim da rodada anterior${tb.prev?'.':' e aparece a partir da segunda rodada com placar.'}</p></div>
+ <div style="display:flex;flex-direction:column;gap:18px">${empty}<div class="card"><div class="row"><span class="bd">${ART.reirodada()}</span><h3>Rei da rodada</h3></div>${reis?`<ul style="margin:0;padding-left:20px">${reis}</ul>`:'<p>Aparece aqui assim que houver placar lançado na rodada.</p>'}<p class="small muted">Quem fez mais pontos somando os jogos da rodada. Empatados levam juntos.</p></div>
+ <div class="card"><h3>Menções e estatísticas</h3><div class="badges">${ORDEM.concat(ORDEM_E).map(k=>mini(k,1,false)).join('')}</div><p class="small muted">O número ao lado do selo é quantas vezes a pessoa ganhou.</p><p class="small">Cada jogo dá no máximo uma menção por pessoa. <button class="b" data-go="mencoes" style="margin-top:8px">Ver os selos</button></p></div></div></div>`;
+}
+
+function gameHead(g){const st=done(g)?'<span class="tag">Encerrado</span>':started(g)?'<span class="tag warn">Em andamento ou sem placar</span>':'<span class="tag open">Aberto para palpite</span>';
+ return `<div class="row" style="justify-content:space-between"><span class="small muted">${fmt(g.ko)} · ${esc(g.rodada)}</span>${st}</div><div class="match"><span>${esc(g.t1)}</span><span class="score">${done(g)?g.r1+' x '+g.r2:'x'}</span><span class="r">${esc(g.t2)}</span></div>`;}
+function vJogos(){
+ if(!state.games.length)return '<div class="card"><p>Nenhum jogo cadastrado ainda.</p></div>';
+ return `<div class="grid">${byKo().map(g=>{const P=state.picks[g.id]||{};let inner;
+  if(!started(g))inner=`<p class="small muted">${g.n} de ${state.people.length} palpites recebidos. Os palpites aparecem no apito.</p>`;
+  else{const c=calc(g);const rows=state.people.map(p=>{const k=P[p.id];if(!full(k))return `<tr><th scope="row">${esc(p.name)}</th><td>—</td><td class="n">0,000</td><td class="muted small">não palpitou</td></tr>`;const o=c?.out[p.id];
+   const det=o?o.hit.map((h,i)=>h?`${CRIT[i]} ${n3(o.pr[i])}`:'').filter(Boolean).concat(o.pen?[`erro ${n3(o.pen)}`]:[]).concat(['participação 0,5']).join(' · '):'';
+   return `<tr><th scope="row">${esc(p.name)}${o?.rei?' '+mini('rei',1,false):''}${o?.hit[0]?' '+mini('cravada',1,false):''}</th><td style="font-weight:700">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td><td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td><td class="small">${o?.mention?mini(o.mention,1,false)+' '+M[o.mention].name+'<br>':''}<span class="muted">${det}</span></td></tr>`}).join('');
+   const ms=c?Object.values(c.out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`):[];
+   inner=`${c?`<div class="badges" style="gap:6px 14px">${ms.length?ms.join(''):'<span class="small muted">Ninguém ganhou menção neste jogo.</span>'}</div>`:''}<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
+  return `<div class="card">${gameHead(g)}${inner}</div>`}).join('')}</div>`;
+}
+
+function vPalpitar(){
+ const me=state.me.id, open=byKo().filter(g=>!started(g)).length;
+ const games=byKo().map(g=>{const k=(state.picks[g.id]||{})[me]||{},d=draft[g.id]||{},a=d.a??k.a??'',b=d.b??k.b??'',lock=started(g);
+  return `<div class="card">${gameHead(g)}<div class="row" style="justify-content:center"><label class="f" style="align-items:center">${esc(g.t1)}<input class="sc" id="pa-${g.id}" data-pk="${g.id}" data-side="a" inputmode="numeric" type="number" min="0" max="30" value="${esc(a)}" ${lock?'disabled':''}></label><span style="font-size:22px;font-weight:700;padding-top:18px">x</span><label class="f" style="align-items:center">${esc(g.t2)}<input class="sc" id="pb-${g.id}" data-pk="${g.id}" data-side="b" inputmode="numeric" type="number" min="0" max="30" value="${esc(b)}" ${lock?'disabled':''}></label></div>
+  ${(()=>{const o=calc(g)?.out[me];return o?`<p style="text-align:center;font-weight:700">Você fez ${n3(o.total)} ${o.mention?mlabel(o.mention):''}${o.rei?mlabel('rei'):''}${o.hit[0]?mlabel('cravada'):''}</p>`:''})()}<p class="small muted" style="text-align:center">${lock?(full(k)?`Fechado no apito. Seu palpite: ${k.a} x ${k.b}.`:'Fechado no apito. Palpite de papel ou WhatsApp ainda entra pelo organizador.'):full(k)?'Palpite salvo; mudar substitui o anterior.':'Fecha no apito, pelo horário de Brasília.'}</p></div>`}).join('');
+ return `<div class="card" style="margin-bottom:18px"><h2>Palpites de ${esc(state.me.name)}</h2><p>Preencha os dois números de cada jogo e salve. Dá para mudar até o apito.</p>${open?'<div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button></div>':'<p class="small muted">Nenhum jogo aberto para palpite agora.</p>'}</div>
+ <div class="grid">${games}</div>${open?'<div class="row" style="margin-top:18px"><button class="b p" data-act="salvarPalpites">Salvar palpites</button><span class="small muted">Os dois números são obrigatórios em cada jogo.</span></div>':''}`;
+}
+
+function vMencoes(){
+ const tb=table(), hold={};MK.forEach(k=>hold[k]=[]);const reis=tb.rows.filter(r=>r.s.rei).map(r=>`${esc(r.p.name)}${r.s.rei>1?' ×'+r.s.rei:''}`);
+ tb.rows.forEach(r=>MK.forEach(k=>{if(r.s.m[k])hold[k].push(`${esc(r.p.name)}${r.s.m[k]>1?' ×'+r.s.m[k]:''}`)}));
+ const grp=g=>MK.filter(k=>M[k].grp===g).map(k=>`<div class="medal">${ART[k]()}<h3>${M[k].name}</h3><p class="small">${M[k].rule}</p><p class="small muted">${hold[k].length?'Quem já ganhou: '+hold[k].join(', '):'Ninguém ainda.'}</p></div>`).join('');
+ return `<div class="heroart">${heroArt()}</div><p class="lead" style="margin-bottom:6px">Menção conta critérios ganhos sozinho, não pontos. Os dois grupos não têm hierarquia, e cada jogo dá no máximo uma menção por pessoa.</p><p class="small muted" style="margin-bottom:18px">Um critério é ganho sozinho quando você é a única pessoa que acertou aquele critério no jogo.</p>
+ <h2 style="margin-bottom:12px">Por quantidade</h2><div class="gal" style="margin-bottom:26px">${grp('Por quantidade')}</div><h2 style="margin-bottom:12px">Acerto único</h2><div class="gal" style="margin-bottom:26px">${grp('Acerto único')}</div><h2 style="margin-bottom:12px">Estatística, sem menção</h2><div class="gal"><div class="medal">${ART.rei()}<h3>Rei da partida</h3><p class="small">Quem fez mais pontos no jogo. Empatados levam juntos.</p><p class="small muted">${reis.length?'Quem já ganhou: '+reis.join(', '):'Ninguém ainda.'}</p></div><div class="medal">${ART.reirodada()}<h3>Rei da rodada</h3><p class="small">Quem fez mais pontos somando os jogos da rodada. Empatados levam juntos.</p><p class="small muted">${tb.reisR.length?tb.reisR.map(x=>esc(x.r)+': '+x.ws.map(esc).join(', ')).join('; '):'Ninguém ainda.'}</p></div><div class="medal">${ART.cravada()}<h3>Cravada</h3><p class="small">Acertou o placar exato, mesmo dividido com outros.</p><p class="small muted">${tb.rows.filter(r=>r.s.crav).map(r=>esc(r.p.name)+(r.s.crav>1?' ×'+r.s.crav:'')).join(', ')||'Ninguém ainda.'}</p></div></div>`;
+}
+
+function linkCard(){if(!newLink)return '';return `<div class="note" style="display:flex;flex-direction:column;gap:8px"><strong>Link de ${esc(newLink.name)}</strong><p class="small">Mande só para ${esc(newLink.name)}: quem abrir este link entra como essa pessoa. Ele aparece só agora; se perder, gere um novo.</p><div class="linkbox">${esc(newLink.url)}</div><div class="row"><button class="b p" data-act="copiaLink">Copiar link</button><button class="b" data-act="fechaLink">Fechar</button></div></div>`;}
+function vAdmin(){
+ const ps=state.people, gs=byKo(), startedG=gs.filter(started);
+ const res=startedG.length?startedG.map(g=>`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px"><span class="small muted">${fmt(g.ko)}</span><div class="row" style="justify-content:space-between;font-weight:600"><label for="r1-${g.id}" style="flex:1">${esc(g.t1)}</label><input class="sc" id="r1-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r1??''}"><span>x</span><input class="sc" id="r2-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r2??''}"><label for="r2-${g.id}" style="flex:1;text-align:right">${esc(g.t2)}</label></div>${done(g)?`<div class="badges" style="gap:6px 14px">${Object.values(calc(g).out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`).join('')||'<span class="small muted">Sem menção neste jogo.</span>'}</div>`:''}<div class="row"><button class="b p" data-act="placar" data-g="${g.id}">Salvar placar final</button>${done(g)?`<button class="b" data-act="tiraPlacar" data-g="${g.id}">Apagar placar</button>`:''}</div></div>`).join(''):'<p class="small muted">Nenhum jogo começou ainda. O placar entra aqui depois do apito.</p>';
+ const quem=gs.map(g=>{const falt=ps.filter(p=>!hasPick(g,p));return `<tr><th scope="row" style="font-weight:600">${esc(g.t1)} x ${esc(g.t2)}</th><td>${ps.length-falt.length} de ${ps.length}</td><td style="color:var(--warn);font-weight:600">${falt.length?falt.length<=3?falt.map(p=>esc(p.name)).join(', '):falt.length+' pessoas':'<span class="muted">ninguém</span>'}</td></tr>`}).join('');
+ const lanc=[];gs.forEach(g=>Object.entries(state.picks[g.id]||{}).forEach(([pid,k])=>{if(k.by==='admin')lanc.push(`<li>${esc(pname(pid))}: ${esc(g.t1)} ${k.a} x ${k.b} ${esc(g.t2)}, por ${esc(k.via)}, lançado ${fmt(k.at)}${k.at>g.ko?(k.ok?' (depois do apito, conferido)':' <strong style="color:var(--warn)">(depois do apito, a conferir)</strong>'):''}</li>`)}));
+ const jogos=gs.map(g=>{if(editing===g.id){const p=parts(g.ko);return `<li style="border:1px solid var(--line);border-radius:10px;padding:10px;list-style:none"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Rodada<input id="e-r" value="${esc(g.rodada)}"></label><label class="f">Data<input id="e-d" type="date" value="${p.d}"></label><label class="f">Hora (Brasília)<input id="e-h" type="time" value="${p.t}"></label><label class="f">Time 1<input id="e-1" value="${esc(g.t1)}"></label><label class="f">Time 2<input id="e-2" value="${esc(g.t2)}"></label></div><div class="row" style="margin-top:8px"><button class="b p" data-act="salvaJogo" data-g="${g.id}">Salvar jogo</button><button class="b" data-act="cancelaJogo">Cancelar</button></div></li>`}
+  return `<li style="list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><strong>${esc(g.t1)} x ${esc(g.t2)}</strong><br><span class="small muted">${fmt(g.ko)} · ${esc(g.rodada)}</span></span><span class="row"><button class="b" data-act="editaJogo" data-g="${g.id}">Editar</button><button class="b d" data-act="tiraJogo" data-g="${g.id}">${armed==='j'+g.id?'Confirmar remoção':'Remover'}</button></span></li>`}).join('');
+ const pv=pasted?`<div class="note"><strong>Confira antes de salvar:</strong><ul style="margin:6px 0;padding-left:20px">${pasted.ok.map(x=>`<li>${fmt(x.ko)}: ${esc(x.t1)} x ${esc(x.t2)}</li>`).join('')}</ul>${pasted.bad.length?`<p>Não entendi: ${pasted.bad.map(esc).join(' | ')}</p>`:''}<div class="row">${pasted.ok.length?`<button class="b p" data-act="salvaLista">Salvar ${pasted.ok.length} jogos</button>`:''}<button class="b" data-act="cancelaLista">Cancelar</button></div></div>`:'';
+ const lastR=gs[gs.length-1]?.rodada??'Rodada 1';
+ return `<div class="grid">
+ <div class="card"><h2>Participantes</h2><p class="small muted">Cada pessoa entra pelo próprio link, sem senha. Inclua o nome, copie o link e mande para ela.</p>${linkCard()}<ul style="margin:0;padding:0">${ps.map(p=>`<li style="list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(p.name)}${p.admin?' <span class="tag">organizador</span>':''}</span>${p.admin?'':`<span class="row"><button class="b" data-act="novoLink" data-p="${p.id}">${armed==='l'+p.id?'Confirmar novo link':'Gerar novo link'}</button><button class="b d" data-act="tiraPessoa" data-p="${p.id}">${armed==='p'+p.id?'Confirmar remoção':'Remover'}</button></span>`}</li>`).join('')}</ul>
+  <div class="row"><label class="f" style="flex:1">Nome<input id="np" maxlength="40"></label><button class="b p" data-act="addPessoa" style="align-self:flex-end">Incluir</button></div><p class="small muted">Gerar novo link faz o link antigo parar de funcionar. Remover apaga os palpites da pessoa.</p></div>
+ <div class="card"><h2>Lançar resultado</h2><p class="small muted">Jogos que já começaram. Vale o placar até o fim da prorrogação; pênaltis não contam. Ao salvar, pontos, ranking e menções se recalculam para todos.</p>${res}</div>
+ <div class="card"><h2>Lançar palpite por alguém</h2><p class="small muted">Para quem entregou no papel ou mandou pelo WhatsApp. Vale mesmo lançado depois do apito; você confere se chegou a tempo.</p>
+  <label class="f">Participante<select id="lp-p">${ps.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+  <label class="f">Jogo<select id="lp-g">${gs.map(g=>`<option value="${g.id}">${esc(g.t1)} x ${esc(g.t2)} · ${fmt(g.ko)}</option>`).join('')}</select></label>
+  <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><label class="f">Gols time 1<input id="lp-a" type="number" min="0" inputmode="numeric"></label><label class="f">Gols time 2<input id="lp-b" type="number" min="0" inputmode="numeric"></label><label class="f">Veio por<select id="lp-v"><option>papel</option><option>WhatsApp</option></select></label></div>
+  <label class="row" style="font-size:15px;min-height:44px"><input type="checkbox" id="lp-ok" style="width:22px;min-height:22px;accent-color:#0b5d3b"> Conferi que chegou antes do apito</label>
+  <button class="b p" data-act="lancaPalpite">Salvar palpite</button>${lanc.length?`<ul class="small" style="margin:0;padding-left:20px">${lanc.join('')}</ul>`:''}</div>
+ <div class="card"><h2>Quem já palpitou</h2><div class="scroll"><table><thead><tr><th>Jogo</th><th>Recebidos</th><th>Faltam</th></tr></thead><tbody>${quem}</tbody></table></div><button class="b" data-act="lembrete">Copiar lembrete para o WhatsApp</button></div>
+ <div class="card"><h2>Jogos da competição</h2><p class="small muted">Inclua, edite (jogo adiado: mude data e hora, e os palpites ficam abertos até o novo horário) ou remova.</p><ul style="margin:0;padding:0">${jogos}</ul>
+  <h3>Cadastrar jogo</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Rodada<input id="n-r" value="${esc(lastR)}"></label><label class="f">Data<input id="n-d" type="date"></label><label class="f">Hora (Brasília)<input id="n-h" type="time" value="16:00"></label><label class="f">Time 1 (mandante)<input id="n-1"></label><label class="f">Time 2<input id="n-2"></label></div><button class="b p" data-act="addJogo">Adicionar jogo</button>
+  <label class="f" for="lista" style="margin-top:6px;color:var(--ink);font-weight:600">Ou cole a lista, um jogo por linha (usa a rodada acima)</label><textarea id="lista" rows="3" placeholder="03/01 12h Arsenal x Chelsea"></textarea><button class="b" data-act="conferirLista">Conferir antes de salvar</button>${pv}</div>
+ <div class="card"><h2>Competição</h2><label class="f">Nome<input id="comp" value="${esc(state.comp)}" maxlength="60"></label><button class="b p" data-act="salvaComp">Salvar nome</button></div>
+ </div>`;
+}
+
+function vRegras(){
+ return `<div class="grid"><div class="card"><h2>Pontos de um jogo</h2><p>Vale 1 ponto por critério, dividido entre quem acertou: placar exato, resultado, saldo de gols, gols do time 1 e gols do time 2.</p><p>Penalização: perde o seu erro dividido pelo erro somado de todos, em que erro é a diferença de gols do time 1 mais a do time 2.</p><p>Quem palpitou os dois números ganha mais 0,5. Quem não palpitou fica com 0 no jogo.</p><p class="small muted">Ninguém acertou um critério: o ponto não vai para ninguém. Todos cravaram: ninguém perde nada.</p></div>
+ <div class="card"><h2>Ranking</h2><p>Soma dos pontos de todos os jogos, um ranking por competição.</p><p>Sem desempate: quem tem o mesmo total fica na mesma posição. A tela mostra 3 casas.</p><p>A seta compara com a posição no fim da rodada anterior.</p></div>
+ <div class="card"><h2>Placar e prazos</h2><p>Vale o placar até o fim da prorrogação; pênaltis não contam.</p><p>O palpite fecha no apito, pelo horário de Brasília, e o dos outros só aparece quando o jogo começa.</p><p>Palpite de papel ou WhatsApp lançado pelo organizador depois do apito vale; ele confere se chegou a tempo.</p></div>
+ <div class="card"><h2>Estatísticas</h2><p class="row"><span class="bd">${ART.rei()}</span><span><strong>Rei da partida:</strong> mais pontos no jogo.</span></p><p class="row"><span class="bd">${ART.reirodada()}</span><span><strong>Rei da rodada:</strong> mais pontos somando os jogos da rodada.</span></p><p class="row"><span class="bd">${ART.cravada()}</span><span><strong>Cravada:</strong> acertou o placar exato, mesmo dividido.</span></p><p class="small muted">Empatados levam juntos. Não dão menção.</p></div>
+ <div class="card"><h2>Seu acesso</h2><p>Você está como <strong>${esc(state.me.name)}</strong>. Para abrir em outro aparelho, copie seu link e abra lá. Não mande para ninguém: quem tiver o link entra como você.</p><div class="row"><button class="b" data-act="copiaMeu">Copiar meu link</button><button class="b d" data-act="sair">${armed==='sair'?'Confirmar: sair deste aparelho':'Sair deste aparelho'}</button></div></div></div>`;
+}
+
+// telas sem acesso
+function vSemAcesso(invalid){return `<div class="card center"><h2>${invalid?'Este link não vale mais':'Bem-vindo ao Palpitômetro'}</h2><p>${invalid?'O organizador pode ter gerado um link novo para você. Peça o link atualizado a ele.':'Para entrar, abra o link pessoal que o organizador te mandou. Não precisa de senha.'}</p></div>`;}
+function vSetup(){return `<div class="card center"><h2>Primeiro acesso</h2><p>Ninguém configurou o palpitômetro ainda. Quem fizer isto agora vira o organizador, com acesso ao Admin.</p><label class="f">Seu nome<input id="su-n" maxlength="40"></label><button class="b p" data-act="setup">Começar como organizador</button><p class="small muted">Depois você inclui o grupo no Admin e manda o link de cada um.</p></div>`;}
+
+let mode='load';
+function render(){
+ document.getElementById('sub').textContent=state?state.comp:'';
+ renderNav();const m=document.getElementById('main');
+ if(mode==='setup')m.innerHTML=vSetup();
+ else if(mode==='none'||mode==='invalid')m.innerHTML=vSemAcesso(mode==='invalid');
+ else if(mode==='err')m.innerHTML='<div class="card center"><h2>Não consegui carregar</h2><p>Confira a internet e tente de novo.</p><button class="b p" data-act="recarregar">Tentar de novo</button></div>';
+ else{if(view==='admin'&&!state.me.admin)view='ranking';m.innerHTML={ranking:vRanking,jogos:vJogos,palpitar:vPalpitar,mencoes:vMencoes,admin:vAdmin,regras:vRegras}[view]();}
+}
+let tt;function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3000);}
+const val=id=>document.getElementById(id)?.value??'';
+const num=v=>{if(v===''||v==null)return null;const n=Math.floor(+v);return Number.isFinite(n)&&n>=0&&n<=30?n:NaN;};
+const bad=n=>n==null||Number.isNaN(n);
+function copy(txt,ok){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>toast(ok),()=>toast('Não consegui copiar; selecione e copie à mão'));else toast('Não consegui copiar; selecione e copie à mão');}
+
+const ACT={
+ async recarregar(){await boot();return false},
+ async setup(){const n=val('su-n').trim();if(!n){toast('Escreva seu nome');return false}token=await rpc('setup_admin',{p_name:n});localStorage.setItem(TKEY,token);await refresh();mode='app';view='admin';toast('Pronto, você é o organizador');},
+ async salvarPalpites(){const L=[];let nb=0;byKo().forEach(g=>{if(started(g))return;const a=num(val('pa-'+g.id)),b=num(val('pb-'+g.id));if(a==null&&b==null)return;if(bad(a)||bad(b)){nb++;return}L.push({g:g.id,a,b});});
+  if(!L.length){toast(nb?'Falta um número em algum jogo':'Nenhum palpite para salvar');return false}
+  const n=await rpc('save_picks',{p_token:token,p_picks:L});draft={};toast(nb?`${n} salvos; ${nb} com um número faltando`:n<L.length?`${n} salvos; algum jogo já tinha fechado`:`${n} palpites salvos`);},
+ async placar(b){const id=b.dataset.g,a=num(val('r1-'+id)),c=num(val('r2-'+id));if(bad(a)||bad(c)){toast('Preencha os dois números do placar');return false}await rpc('admin_set_result',{p_token:token,p_game:id,p_r1:a,p_r2:c});toast('Placar salvo');},
+ async tiraPlacar(b){await rpc('admin_set_result',{p_token:token,p_game:b.dataset.g,p_r1:null,p_r2:null});toast('Placar apagado');},
+ async lancaPalpite(){const pid=val('lp-p'),gid=val('lp-g'),a=num(val('lp-a')),b=num(val('lp-b'));if(!pid||!gid||bad(a)||bad(b)){toast('Escolha a pessoa e preencha os dois números');return false}await rpc('admin_set_pick',{p_token:token,p_person:pid,p_game:gid,p_a:a,p_b:b,p_via:val('lp-v'),p_ok:document.getElementById('lp-ok').checked});toast('Palpite lançado');},
+ lembrete(){const lines=byKo().filter(g=>!started(g)).map(g=>{const f=state.people.filter(p=>!hasPick(g,p));return f.length?`${g.t1} x ${g.t2} (${fmt(g.ko)}): ${f.map(p=>p.name).join(', ')}`:''}).filter(Boolean);
+  copy(lines.length?`Palpitômetro: faltam palpites\n${lines.join('\n')}\nPalpite pelo seu link pessoal.`:'Palpitômetro: todo mundo já palpitou nos jogos abertos.','Lembrete copiado');return false;},
+ async addPessoa(){const n=val('np').trim();if(!n){toast('Escreva um nome');return false}const t=await rpc('admin_add_person',{p_token:token,p_name:n});newLink={name:n,url:linkFor(t)};toast(n+' incluído');},
+ async novoLink(b){const id=b.dataset.p;if(armed!=='l'+id){armed='l'+id;return}armed=null;const t=await rpc('admin_new_link',{p_token:token,p_person:id});newLink={name:pname(id),url:linkFor(t)};toast('Link novo gerado');},
+ copiaLink(){copy(newLink.url,'Link copiado');return false},
+ fechaLink(){newLink=null},
+ copiaMeu(){copy(linkFor(token),'Seu link foi copiado');return false},
+ sair(){if(armed!=='sair'){armed='sair';return}armed=null;localStorage.removeItem(TKEY);token=null;state=null;mode='none';},
+ async tiraPessoa(b){const id=b.dataset.p;if(armed!=='p'+id){armed='p'+id;return}armed=null;await rpc('admin_remove_person',{p_token:token,p_person:id});toast('Participante removido');},
+ editaJogo(b){editing=b.dataset.g},cancelaJogo(){editing=null},
+ async salvaJogo(b){const ko=Date.parse(`${val('e-d')}T${val('e-h')}:00-03:00`);if(!val('e-1').trim()||!val('e-2').trim()||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:b.dataset.g,p_rodada:val('e-r'),p_t1:val('e-1'),p_t2:val('e-2'),p_ko:new Date(ko).toISOString()});editing=null;toast('Jogo salvo');},
+ async tiraJogo(b){const id=b.dataset.g;if(armed!=='j'+id){armed='j'+id;return}armed=null;await rpc('admin_remove_game',{p_token:token,p_game:id});toast('Jogo removido');},
+ async addJogo(){const ko=Date.parse(`${val('n-d')}T${val('n-h')}:00-03:00`),t1=val('n-1').trim(),t2=val('n-2').trim();if(!t1||!t2||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:null,p_rodada:val('n-r'),p_t1:t1,p_t2:t2,p_ko:new Date(ko).toISOString()});toast('Jogo adicionado');},
+ conferirLista(){const ok=[],bd=[],rod=val('n-r').trim()||'Rodada 1',ref=parts(now()),yr=+ref.d.slice(0,4),mo0=+ref.d.slice(5,7);val('lista').split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{1,2})\/(\d{1,2})\s+(\d{1,2})(?:[:h](\d{2}))?h?\s+(.+?)\s+x\s+(.+)$/i);if(!m){bd.push(l);return}const mo=+m[2],y=mo<mo0-6?yr+1:yr,ko=T(y,mo,+m[1],`${m[3].padStart(2,'0')}:${m[4]||'00'}`);if(Number.isNaN(ko)){bd.push(l);return}ok.push({t1:m[5],t2:m[6],ko,rodada:rod})});pasted={ok,bad:bd};},
+ async salvaLista(){for(const x of pasted.ok)await rpc('admin_save_game',{p_token:token,p_id:null,p_rodada:x.rodada,p_t1:x.t1,p_t2:x.t2,p_ko:new Date(x.ko).toISOString()});toast(pasted.ok.length+' jogos salvos');pasted=null;},
+ cancelaLista(){pasted=null},
+ async salvaComp(){await rpc('admin_set_comp',{p_token:token,p_comp:val('comp')});toast('Nome salvo');}
+};
+document.addEventListener('click',async e=>{const go=e.target.closest('[data-go]');if(go){view=go.dataset.go;armed=null;editing=null;render();window.scrollTo(0,0);return}
+ const b=e.target.closest('[data-act]');if(!b||busy)return;const a=b.dataset.act;if(!['tiraPessoa','tiraJogo','novoLink','sair'].includes(a))armed=null;
+ busy=true;b.disabled=true;
+ try{const r=await ACT[a]?.(b);if(r!==false){if(mode==='app'&&token&&!['editaJogo','cancelaJogo','fechaLink','cancelaLista','conferirLista','sair'].includes(a))await refresh();render();}}
+ catch(err){toast(err.message||'Algo deu errado');try{if(mode==='app'){await refresh();render();}}catch(e2){}}
+ finally{busy=false;b.disabled=false;}
+});
+document.addEventListener('input',e=>{const k=e.target.dataset?.pk;if(k){(draft[k]??={})[e.target.dataset.side]=e.target.value;}});
+async function quietRefresh(){if(mode!=='app'||busy)return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;try{if(await refresh())render();}catch(e){}}
+setInterval(quietRefresh,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)quietRefresh();});
+
+async function boot(){
+ const h=location.hash.match(/[#&]t=([0-9a-f]{32,})/i);
+ if(h){localStorage.setItem(TKEY,h[1]);history.replaceState(null,'',location.pathname+location.search);}
+ token=localStorage.getItem(TKEY);
+ try{
+  if(token){if(await refresh()){mode='app';render();return}mode='invalid';}
+  const st=await rpc('site_status');
+  if(!st.has_admin)mode='setup';else if(mode!=='invalid')mode='none';
+ }catch(e){mode='err';}
+ render();
+}
+boot();
+}
+</script>
+</body>
+</html>
