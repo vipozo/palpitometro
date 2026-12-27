@@ -198,7 +198,7 @@ function mini(k,n,show){const nm=NM(k);return `<span class="bd" title="${nm}${n?
 function mlabel(k){return `<span class="bd">${ART[k]()} ${NM(k)}</span>`;}
 
 // ---------- telas ----------
-const VIEWS=()=>[['ranking','Ranking'],['jogos','Jogos'],['palpitar','Palpitar'],['mencoes','Menções'],...(state?.me?.admin?[['admin','Admin']]:[]),['regras','Regras']];
+const VIEWS=()=>[['ranking','Ranking'],['jogos','Jogos'],['palpitar','Palpitar'],['mencoes','Menções'],['calcada','Calçada da Fama'],...(state?.me?.admin?[['admin','Admin']]:[]),['regras','Regras']];
 function renderNav(){document.getElementById('nav').innerHTML=state?VIEWS().map(([k,l])=>`<button data-go="${k}" ${view===k?'aria-current="page"':''}>${l}</button>`).join(''):'';}
 
 function vRanking(){
@@ -255,6 +255,29 @@ function vMencoes(){
  return `${hero}<div class="card"><h2>Quem já ganhou</h2><div class="scroll"><table><thead><tr><th>Selo</th><th>Quem ganhou</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">O número ao lado do nome é quantas vezes a pessoa ganhou o selo.</p></div>`;
 }
 
+
+let hall=null, hallBusy=false;
+async function loadHall(){if(hallBusy)return;hallBusy=true;try{hall=await rpc('get_hall',{p_token:token});}catch(e){hall=[];toast(e.message)}hallBusy=false;if(view==='calcada')render();}
+const OLD=['chelem','poker','hattrick','doblete'];
+function vCalcada(){
+ if(!hall){loadHall();return '<div class="card"><p>Carregando a Calçada da Fama…</p></div>';}
+ if(!hall.length)return '<div class="card"><p>Nenhum campeonato antigo guardado ainda.</p></div>';
+ const fmtD=d=>{const [y,m,dd]=d.split('-');return `${dd}/${m}/${y}`};
+ const medalC=['#ffcc00','#d7dde2','#d08a4b'];
+ const pos=(ppl,i)=>1+ppl.filter(q=>q.total>ppl[i].total+1e-9).length;
+ const all={};
+ hall.forEach(c=>c.people.forEach((p,i)=>{const a=all[p.name]??={name:p.name,tit:0,pod:0,camp:0,pts:0,m:{}};a.camp++;a.pts+=p.total;const ps=pos(c.people,i);if(ps===1)a.tit++;if(ps<=3)a.pod++;OLD.forEach(k=>a.m[k]=(a.m[k]||0)+(p[k]||0));}));
+ const ranks=Object.values(all).sort((x,y)=>y.tit-x.tit||y.pod-x.pod||x.name.localeCompare(y.name));
+ const champs=hall.map(c=>{const top=c.people.map((p,i)=>({...p,pos:pos(c.people,i)})).filter(p=>p.pos<=3);
+  return `<div style="background:rgba(0,0,0,.18);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px"><div><strong style="font-family:'Barlow Condensed',sans-serif;font-size:24px;color:#ffcc00">${esc(c.comp)}</strong><div style="font-size:13px;color:#cfe6da">${c.year} · ${fmtD(c.starts)} a ${fmtD(c.ends)} · ${c.games} jogos</div></div>
+  ${top.map(p=>`<div class="row" style="gap:8px;flex-wrap:nowrap"><span style="flex:none;width:28px;height:28px;border-radius:50%;background:${medalC[p.pos-1]};color:#12201a;display:grid;place-items:center;font-weight:700;font-size:14px">${p.pos}º</span><span style="flex:1;font-weight:${p.pos===1?700:600};font-size:${p.pos===1?20:16}px">${esc(p.name)}</span><span style="font-variant-numeric:tabular-nums">${n3(p.total)}</span></div>`).join('')}</div>`}).join('');
+ const hero=`<div class="heroart" style="padding:20px;color:#fff;display:flex;flex-direction:column;gap:16px;background:repeating-linear-gradient(90deg,#0b5d3b 0 60px,#0f6643 60px 120px)"><div><h2 style="font-size:36px">Calçada da Fama</h2><p style="color:#cfe6da;font-size:15px">Os campeonatos que o grupo já jogou nas planilhas, do mais antigo ao mais novo.</p></div><div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${champs}</div></div>`;
+ const mcell=m=>OLD.filter(k=>m[k]).map(k=>mini(k,m[k])).join('')||'<span class="muted small">—</span>';
+ const geral=`<div class="card"><h2>Títulos e menções de todos os campeonatos</h2><div class="scroll"><table><thead><tr><th>Nome</th><th class="n">Títulos</th><th class="n">Pódios</th><th class="n hide-s">Campeonatos</th><th>Menções</th></tr></thead><tbody>${ranks.map(a=>`<tr><th scope="row">${esc(a.name)}</th><td class="n" style="font-weight:700">${a.tit||'<span class="muted">0</span>'}</td><td class="n">${a.pod}</td><td class="n hide-s">${a.camp}</td><td><div class="badges">${mcell(a.m)}</div></td></tr>`).join('')}</tbody></table></div><p class="small muted">Ordem: títulos, depois pódios. O número ao lado do selo é quantas vezes a pessoa ganhou.</p></div>`;
+ const det=[...hall].reverse().map(c=>`<details class="card"><summary style="cursor:pointer;font-weight:700;font-size:18px">${esc(c.comp)} ${c.year}: classificação completa</summary><div class="scroll"><table><thead><tr><th>Pos.</th><th>Nome</th><th class="n">Pontos</th><th>Menções</th></tr></thead><tbody>${c.people.map((p,i)=>`<tr><td class="pos">${pos(c.people,i)}º</td><th scope="row">${esc(p.name)}</th><td class="n" style="font-weight:700">${n3(p.total)}</td><td><div class="badges">${mcell(p)}</div></td></tr>`).join('')}</tbody></table></div></details>`).join('');
+ return `${hero}<div style="display:flex;flex-direction:column;gap:18px">${geral}${det}<p class="small muted">Pontos e menções vêm de cada planilha, do jeito que ela calculava. Nas de 2026, a menção contava pelos pontos feitos no jogo: Doblete a partir de 2,5, Hat-trick 3,5, Poker-trick 4,5 e Grand Chelem 5,5. Naquela época não havia Sniper, Unicórnio, Lobo solitário nem estatísticas.</p></div>`;
+}
+
 function linkCard(){if(!newLink)return '';return `<div class="note" style="display:flex;flex-direction:column;gap:8px"><strong>Link de ${esc(newLink.name)}</strong><p class="small">Mande só para ${esc(newLink.name)}: quem abrir este link entra como essa pessoa. Ele aparece só agora; se perder, gere um novo.</p><div class="linkbox">${esc(newLink.url)}</div><div class="row"><button class="b p" data-act="copiaLink">Copiar link</button><button class="b" data-act="fechaLink">Fechar</button></div></div>`;}
 function vAdmin(){
  const ps=state.people, gs=byKo(), startedG=gs.filter(started);
@@ -302,7 +325,7 @@ function render(){
  if(mode==='setup')m.innerHTML=vSetup();
  else if(mode==='none'||mode==='invalid')m.innerHTML=vSemAcesso(mode==='invalid');
  else if(mode==='err')m.innerHTML='<div class="card center"><h2>Não consegui carregar</h2><p>Confira a internet e tente de novo.</p><button class="b p" data-act="recarregar">Tentar de novo</button></div>';
- else{if(view==='admin'&&!state.me.admin)view='ranking';m.innerHTML={ranking:vRanking,jogos:vJogos,palpitar:vPalpitar,mencoes:vMencoes,admin:vAdmin,regras:vRegras}[view]();}
+ else{if(view==='admin'&&!state.me.admin)view='ranking';m.innerHTML={ranking:vRanking,jogos:vJogos,palpitar:vPalpitar,mencoes:vMencoes,calcada:vCalcada,admin:vAdmin,regras:vRegras}[view]();}
 }
 let tt;function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3000);}
 const val=id=>document.getElementById(id)?.value??'';
