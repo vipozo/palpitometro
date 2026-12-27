@@ -220,13 +220,15 @@ function vJogos(){
  if(!state.games.length)return '<div class="card"><p>Nenhum jogo cadastrado ainda.</p></div>';
  return `<div class="grid">${byKo().map(g=>{const P=state.picks[g.id]||{};let inner;
   if(!started(g))inner=`<p class="small muted">${g.n} de ${state.people.length} palpites recebidos. Os palpites aparecem no apito.</p>`;
-  else{const c=calc(g);const pt=x=>Math.abs(x)<5e-10?'<span class="muted">–</span>':n3(x);
-   const rows=state.people.map(p=>{const k=P[p.id];if(!full(k))return `<tr><th scope="row">${esc(p.name)}</th><td class="muted small">não palpitou</td>${'<td class="n muted">–</td>'.repeat(6)}<td class="n" style="font-weight:700">0,000</td></tr>`;const o=c?.out[p.id];
+  else{const c=calc(g);
+   const ppl=[...state.people].sort((x,y)=>{const ox=c?.out[x.id],oy=c?.out[y.id];const tx=ox?ox.total:(full(P[x.id])?0:-1e9),ty=oy?oy.total:(full(P[y.id])?0:-1e9);return ty-tx||x.name.localeCompare(y.name)});
+   const rows=ppl.map(p=>{const k=P[p.id];if(!full(k))return `<tr><th scope="row">${esc(p.name)}</th><td>—</td><td class="n">0,000</td><td class="muted small">não palpitou</td></tr>`;const o=c?.out[p.id];
    const ic=o?[o.mention?mini(o.mention,1,false):'',o.rei?mini('rei',1,false):'',o.hit[0]?mini('cravada',1,false):''].join(''):'';
-   const cols=o?o.pr.map(pt).concat([pt(o.pen)]).map(x=>`<td class="n">${x}</td>`).join(''):'<td class="n muted">…</td>'.repeat(6);
-   return `<tr><th scope="row"><span class="row" style="gap:4px;flex-wrap:nowrap">${esc(p.name)}${ic}</span></th><td style="font-weight:700;white-space:nowrap">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td>${cols}<td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td></tr>`}).join('');
+   const nm=[CRIT[0],CRIT[1],CRIT[2],'Gols '+g.t1,'Gols '+g.t2];
+   const det=o?o.hit.map((h,i)=>h?`${esc(nm[i])}: ${n3(o.pr[i])}`:'').filter(Boolean).concat(o.pen?[`Erro: ${n3(o.pen)}`]:[]).concat(['Participação: 0,500']).map(x=>`<div>${x}</div>`).join(''):'';
+   return `<tr><th scope="row">${esc(p.name)}${ic?`<div class="badges" style="gap:2px;margin-top:2px">${ic}</div>`:''}</th><td style="font-weight:700;white-space:nowrap">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td><td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td><td class="small muted">${det}</td></tr>`}).join('');
    const ms=c?Object.values(c.out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`):[];
-   inner=`${c?`<div class="badges" style="gap:6px 14px">${ms.length?ms.join(''):'<span class="small muted">Ninguém ganhou menção neste jogo.</span>'}</div>`:''}<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n" title="Placar exato">Placar</th><th class="n">Resultado</th><th class="n">Saldo</th><th class="n" title="Gols de ${esc(g.t1)}">Gols ${esc(g.t1)}</th><th class="n" title="Gols de ${esc(g.t2)}">Gols ${esc(g.t2)}</th><th class="n">Erro</th><th class="n">Pontos</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'<p class="small muted">Pontos já somam os 0,5 de participação de quem palpitou.</p>':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
+   inner=`${c?`<div class="badges" style="gap:6px 14px">${ms.length?ms.join(''):'<span class="small muted">Ninguém ganhou menção neste jogo.</span>'}</div>`:''}<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
   return `<div class="card">${gameHead(g)}${inner}</div>`}).join('')}</div>`;
 }
 
