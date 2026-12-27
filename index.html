@@ -97,6 +97,7 @@ const MK=Object.keys(M);
 // ordem da coluna de menções: da mais rara para a mais comum (igual à prévia)
 const ORDEM=['chelem','poker','unicornio','hattrick','doblete','sniper','lobo'];
 const ORDEM_E=['reirodada','rei','cravada'];
+const EST={reirodada:'Mais pontos somando os jogos da rodada.',rei:'Mais pontos no jogo.',cravada:'Acertou o placar exato, mesmo dividido.'};
 const CRIT=['Placar exato','Resultado','Saldo','Gols time 1','Gols time 2'];
 
 function ball(cx,cy,r){const k=r/10;return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#12201a" stroke-width="${1.6*k}"/><path d="M${cx} ${cy-3.6*k}l${3.4*k} ${2.5*k}-${1.3*k} ${4*k}h-${4.2*k}l-${1.3*k}-${4*k}z" fill="#12201a"/><path d="M${cx} ${cy-3.6*k}V${cy-r}M${cx+3.4*k} ${cy-1.1*k}l${6*k}-${2*k}M${cx+2.1*k} ${cy+2.9*k}l${3.6*k} ${5.6*k}M${cx-2.1*k} ${cy+2.9*k}l-${3.6*k} ${5.6*k}M${cx-3.4*k} ${cy-1.1*k}l-${6*k}-${2*k}" stroke="#12201a" stroke-width="${1.3*k}" fill="none"/>`;}
@@ -211,7 +212,8 @@ function vRanking(){
  <div class="scroll"><table><thead><tr><th>Pos.</th><th><span class="hide-s">Seta</span></th><th>Nome</th><th class="n">Pontos</th><th class="n hide-s">Jogos</th><th>Menções</th><th>Estatísticas</th></tr></thead><tbody>${body}</tbody></table></div>
  <p class="small muted">Sem desempate: mesmo total, mesma posição. A seta compara com a posição no fim da rodada anterior${tb.prev?'.':' e aparece a partir da segunda rodada com placar.'}</p></div>
  <div style="display:flex;flex-direction:column;gap:18px">${empty}<div class="card"><div class="row"><span class="bd">${ART.reirodada()}</span><h3>Rei da rodada</h3></div>${reis?`<ul style="margin:0;padding-left:20px">${reis}</ul>`:'<p>Aparece aqui assim que houver placar lançado na rodada.</p>'}<p class="small muted">Quem fez mais pontos somando os jogos da rodada. Empatados levam juntos.</p></div>
- <div class="card"><h3>Menções e estatísticas</h3><div class="badges">${ORDEM.concat(ORDEM_E).map(k=>mini(k,1,false)).join('')}</div><p class="small muted">O número ao lado do selo é quantas vezes a pessoa ganhou.</p><p class="small">Cada jogo dá no máximo uma menção por pessoa. <button class="b" data-go="mencoes" style="margin-top:8px">Ver os selos</button></p></div></div></div>`;
+ <div class="card"><h3>Menções</h3><ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">${ORDEM.map(k=>`<li class="row" style="flex-wrap:nowrap;gap:8px">${mini(k,1,false)}<span class="small"><strong>${NM(k)}:</strong> ${M[k].rule}</span></li>`).join('')}</ul>
+ <h3>Estatísticas</h3><ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">${ORDEM_E.map(k=>`<li class="row" style="flex-wrap:nowrap;gap:8px">${mini(k,1,false)}<span class="small"><strong>${NM(k)}:</strong> ${EST[k]}</span></li>`).join('')}</ul><p class="small muted">No ranking, o número ao lado do selo é quantas vezes a pessoa ganhou. Cada jogo dá no máximo uma menção por pessoa.</p><div><button class="b" data-go="mencoes">Ver os selos grandes</button></div></div></div></div>`;
 }
 
 function gameHead(g){const st=done(g)?'<span class="tag">Encerrado</span>':started(g)?'<span class="tag warn">Em andamento ou sem placar</span>':'<span class="tag open">Aberto para palpite</span>';
@@ -227,9 +229,7 @@ function vJogos(){
    const nm=[CRIT[0],CRIT[1],CRIT[2],'Gols '+g.t1,'Gols '+g.t2];
    const det=o?o.hit.map((h,i)=>h?`${esc(nm[i])}: ${n3(o.pr[i])}`:'').filter(Boolean).concat(o.pen?[`Erro: ${n3(o.pen)}`]:[]).concat(['Participação: 0,500']).map(x=>`<div>${x}</div>`).join(''):'';
    return `<tr><th scope="row">${esc(p.name)}${ic?`<div class="badges" style="gap:2px;margin-top:2px">${ic}</div>`:''}</th><td style="font-weight:700;white-space:nowrap">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td><td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td><td class="small muted">${det}</td></tr>`}).join('');
-   const ms=c?Object.values(c.out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`):[];
-   const st=c?[['rei',o=>o.rei],['cravada',o=>o.hit[0]]].map(([k,f])=>{const w=Object.values(c.out).filter(f).map(o=>esc(pname(o.pid)));return w.length?`${mlabel(k)} <span class="small">${w.join(', ')}</span>`:''}).filter(Boolean):[];
-   inner=`${c?`<div class="badges" style="gap:6px 14px">${ms.length?ms.join(''):'<span class="small muted">Ninguém ganhou menção neste jogo.</span>'}</div>${st.length?`<div class="badges" style="gap:6px 14px">${st.join('')}</div>`:''}`:''}<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
+   inner=`<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
   return `<div class="card">${gameHead(g)}${inner}</div>`}).join('')}</div>`;
 }
 
