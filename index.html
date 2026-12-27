@@ -223,7 +223,7 @@ function vJogos(){
   else{const c=calc(g);
    const ppl=[...state.people].sort((x,y)=>{const ox=c?.out[x.id],oy=c?.out[y.id];const tx=ox?ox.total:(full(P[x.id])?0:-1e9),ty=oy?oy.total:(full(P[y.id])?0:-1e9);return ty-tx||x.name.localeCompare(y.name)});
    const rows=ppl.map(p=>{const k=P[p.id];if(!full(k))return `<tr><th scope="row">${esc(p.name)}</th><td>—</td><td class="n">0,000</td><td class="muted small">não palpitou</td></tr>`;const o=c?.out[p.id];
-   const ic=o?[o.mention?mini(o.mention,1,false):'',o.rei?mini('rei',1,false):'',o.hit[0]?mini('cravada',1,false):''].join(''):'';
+   const ic=o?[o.rei?mini('rei',1,false):'',o.hit[0]?mini('cravada',1,false):''].join(''):'';
    const nm=[CRIT[0],CRIT[1],CRIT[2],'Gols '+g.t1,'Gols '+g.t2];
    const det=o?o.hit.map((h,i)=>h?`${esc(nm[i])}: ${n3(o.pr[i])}`:'').filter(Boolean).concat(o.pen?[`Erro: ${n3(o.pen)}`]:[]).concat(['Participação: 0,500']).map(x=>`<div>${x}</div>`).join(''):'';
    return `<tr><th scope="row">${esc(p.name)}${ic?`<div class="badges" style="gap:2px;margin-top:2px">${ic}</div>`:''}</th><td style="font-weight:700;white-space:nowrap">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td><td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td><td class="small muted">${det}</td></tr>`}).join('');
