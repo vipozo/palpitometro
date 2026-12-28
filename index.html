@@ -146,7 +146,7 @@ let curComp=+(localStorage.getItem('palpitometro-comp')||0)||null, lpC=null, lpR
 function pickComp(){const ids=state.comps.map(c=>c.id);if(!ids.includes(curComp)){const nx=state.allGames.filter(g=>!done(g)).sort((a,b)=>a.ko-b.ko)[0]||[...state.allGames].sort((a,b)=>b.ko-a.ko)[0];curComp=nx?nx.comp:(ids[0]??null);}
  state.games=state.allGames.filter(g=>g.comp===curComp);state.comp=cname(curComp);}
 const cname=id=>state.comps.find(c=>c.id===id)?.name||'';
-function compBar(){if(state.comps.length<2)return '';return `<div class="row" style="margin-bottom:16px">${state.comps.map(c=>`<button class="b${c.id===curComp?' p':''}" data-comp="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;}
+function compBar(){if(state.comps.length<2)return '';return `<nav aria-label="Campeonato" class="row" style="margin-bottom:16px;align-items:center"><span class="small muted" style="font-weight:600">Campeonato:</span>${state.comps.map(c=>`<button class="b${c.id===curComp?' p':''}" data-comp="${c.id}" ${c.id===curComp?'aria-current="true"':''}>${esc(c.name)}</button>`).join('')}</nav>`;}
 function rodadasOf(gs){const m=new Map();[...gs].sort((a,b)=>a.ko-b.ko).forEach(g=>{if(!m.has(g.rodada))m.set(g.rodada,[]);m.get(g.rodada).push(g)});return [...m.entries()];}
 async function refresh(){const s=await rpc('get_state',{p_token:token});if(!s?.ok){state=null;return false}adopt(s);return true;}
 
