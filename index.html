@@ -134,13 +134,20 @@ async function rpc(fn,args){
  return j;
 }
 function adopt(s){
- const people=s.people.map(p=>({id:p.id,name:p.name,admin:p.admin,linked:p.linked}));
- const games=s.games.map(g=>({id:g.id,rodada:g.rodada,t1:g.t1,t2:g.t2,ko:Date.parse(g.ko),r1:g.r1,r2:g.r2,n:g.n}));
+ const people=s.people.map(p=>({id:p.id,name:p.name,admin:p.admin,linked:p.linked,pin:p.pin}));
+ const games=s.games.map(g=>({id:g.id,comp:g.comp,rodada:g.rodada,t1:g.t1,t2:g.t2,ko:Date.parse(g.ko),r1:g.r1,r2:g.r2,n:g.n}));
  const picks={};s.picks.forEach(k=>{(picks[k.g]??={})[k.p]={a:k.a,b:k.b,via:k.via,by:k.admin?'admin':'self',ok:k.ok,at:Date.parse(k.at)}});
  const picked=new Set((s.picked||[]).map(x=>x[0]+'|'+x[1]));
  skew=Date.parse(s.now)-Date.now();
- state={comp:s.comp,me:s.me,people,games,picks,picked};
+ state={comps:s.comps||[],me:s.me,people,allGames:games,games:[],picks,picked,comp:''};
+ pickComp();
 }
+let curComp=+(localStorage.getItem('palpitometro-comp')||0)||null, lpC=null, lpR=null, lpP=null, names=null, loginId='';
+function pickComp(){const ids=state.comps.map(c=>c.id);if(!ids.includes(curComp)){const nx=state.allGames.filter(g=>!done(g)).sort((a,b)=>a.ko-b.ko)[0]||[...state.allGames].sort((a,b)=>b.ko-a.ko)[0];curComp=nx?nx.comp:(ids[0]??null);}
+ state.games=state.allGames.filter(g=>g.comp===curComp);state.comp=cname(curComp);}
+const cname=id=>state.comps.find(c=>c.id===id)?.name||'';
+function compBar(){if(state.comps.length<2)return '';return `<div class="row" style="margin-bottom:16px">${state.comps.map(c=>`<button class="b${c.id===curComp?' p':''}" data-comp="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;}
+function rodadasOf(gs){const m=new Map();[...gs].sort((a,b)=>a.ko-b.ko).forEach(g=>{if(!m.has(g.rodada))m.set(g.rodada,[]);m.get(g.rodada).push(g)});return [...m.entries()];}
 async function refresh(){const s=await rpc('get_state',{p_token:token});if(!s?.ok){state=null;return false}adopt(s);return true;}
 
 const byKo=()=>[...state.games].sort((a,b)=>a.ko-b.ko);
@@ -208,7 +215,7 @@ function vRanking(){
   const cnt={...r.s.m,rei:r.s.rei,reirodada:r.s.reiR,cravada:r.s.crav};const md=ORDEM.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join(''),es=ORDEM_E.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join('');
   return `<tr${r.p.id===state.me.id?' style="background:var(--soft)"':''}><td class="pos">${r.pos}º</td><td>${ar}</td><th scope="row" style="font-size:17px">${esc(r.p.name)}</th><td class="n" style="font-weight:700;font-size:17px">${n3(r.tot)}</td><td class="n hide-s">${r.s.jogos}</td><td><div class="badges">${md||'<span class="muted small">—</span>'}</div></td><td><div class="badges">${es||'<span class="muted small">—</span>'}</div></td></tr>`}).join('');
  const reis=tb.reisR.map(x=>`<li><strong>${esc(x.r)}:</strong> ${x.ws.map(esc).join(', ')} com ${n3(x.best)}</li>`).join('');
- return `<div class="hero"><div class="card" style="gap:14px"><div class="row" style="justify-content:space-between"><h2>${esc(state.comp)}</h2><span class="tag">${tb.count} de ${state.games.length} jogos com placar</span></div>
+ return `${compBar()}<div class="hero"><div class="card" style="gap:14px"><div class="row" style="justify-content:space-between"><h2>${esc(state.comp)}</h2><span class="tag">${tb.count} de ${state.games.length} jogos com placar</span></div>
  <div class="scroll"><table><thead><tr><th>Pos.</th><th><span class="hide-s">Seta</span></th><th>Nome</th><th class="n">Pontos</th><th class="n hide-s">Jogos</th><th>Menções</th><th>Estatísticas</th></tr></thead><tbody>${body}</tbody></table></div>
  <p class="small muted">Sem desempate: mesmo total, mesma posição. A seta compara com a posição no fim da rodada anterior${tb.prev?'.':' e aparece a partir da segunda rodada com placar.'}</p></div>
  <div style="display:flex;flex-direction:column;gap:18px">${empty}<div class="card"><div class="row"><span class="bd">${ART.reirodada()}</span><h3>Rei da rodada</h3></div>${reis?`<ul style="margin:0;padding-left:20px">${reis}</ul>`:'<p>Aparece aqui assim que houver placar lançado na rodada.</p>'}<p class="small muted">Quem fez mais pontos somando os jogos da rodada. Empatados levam juntos.</p></div>
@@ -218,9 +225,7 @@ function vRanking(){
 
 function gameHead(g){const st=done(g)?'<span class="tag">Encerrado</span>':started(g)?'<span class="tag warn">Em andamento ou sem placar</span>':'<span class="tag open">Aberto para palpite</span>';
  return `<div class="row" style="justify-content:space-between"><span class="small muted">${fmt(g.ko)} · ${esc(g.rodada)}</span>${st}</div><div class="match"><span>${esc(g.t1)}</span><span class="score">${done(g)?g.r1+' x '+g.r2:'x'}</span><span class="r">${esc(g.t2)}</span></div>`;}
-function vJogos(){
- if(!state.games.length)return '<div class="card"><p>Nenhum jogo cadastrado ainda.</p></div>';
- return `<div class="grid">${byKo().map(g=>{const P=state.picks[g.id]||{};let inner;
+function gameCard(g){const P=state.picks[g.id]||{};let inner;
   if(!started(g))inner=`<p class="small muted">${g.n} de ${state.people.length} palpites recebidos. Os palpites aparecem no apito.</p>`;
   else{const c=calc(g);
    const ppl=[...state.people].sort((x,y)=>{const ox=c?.out[x.id],oy=c?.out[y.id];const tx=ox?ox.total:(full(P[x.id])?0:-1e9),ty=oy?oy.total:(full(P[y.id])?0:-1e9);return ty-tx||x.name.localeCompare(y.name)});
@@ -230,16 +235,24 @@ function vJogos(){
    const det=o?o.hit.map((h,i)=>h?`${esc(nm[i])}: ${n3(o.pr[i])}`:'').filter(Boolean).concat(o.pen?[`Erro: ${n3(o.pen)}`]:[]).concat(['Participação: 0,500']).map(x=>`<div>${x}</div>`).join(''):'';
    return `<tr><th scope="row">${esc(p.name)}${ic?`<div class="badges" style="gap:2px;margin-top:2px">${ic}</div>`:''}</th><td style="font-weight:700;white-space:nowrap">${k.a} x ${k.b}${k.by==='admin'?` <span class="tag ${k.ok?'':'warn'}" title="Lançado pelo organizador">${esc(k.via)}${k.ok?'':', a conferir'}</span>`:''}</td><td class="n" style="font-weight:700">${o?n3(o.total):'…'}</td><td class="small muted">${det}</td></tr>`}).join('');
    inner=`<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
-  return `<div class="card">${gameHead(g)}${inner}</div>`}).join('')}</div>`;
+  return `<div class="card">${gameHead(g)}${inner}</div>`}
+function vJogos(){
+ if(!state.games.length)return compBar()+'<div class="card"><p>Nenhum jogo cadastrado neste campeonato.</p></div>';
+ return compBar()+rodadasOf(state.games).reverse().map(([r,gs])=>{const body=`<div class="grid">${gs.map(gameCard).join('')}</div>`;
+  return gs.every(done)?`<details class="card" style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:700;font-size:20px">${esc(r)} · encerrada · ${gs.length} jogos</summary><div style="margin-top:14px">${body}</div></details>`
+   :`<section style="margin-bottom:24px"><h2 style="margin-bottom:12px">${esc(r)}</h2>${body}</section>`}).join('')+'<p class="small muted">Rodadas encerradas ficam fechadas; toque no nome para abrir.</p>';
 }
 
 function vPalpitar(){
- const me=state.me.id, open=byKo().filter(g=>!started(g)).length;
- const games=byKo().map(g=>{const k=(state.picks[g.id]||{})[me]||{},d=draft[g.id]||{},a=d.a??k.a??'',b=d.b??k.b??'',lock=started(g);
-  return `<div class="card">${gameHead(g)}<div class="row" style="justify-content:center"><label class="f" style="align-items:center">${esc(g.t1)}<input class="sc" id="pa-${g.id}" data-pk="${g.id}" data-side="a" inputmode="numeric" type="number" min="0" max="30" value="${esc(a)}" ${lock?'disabled':''}></label><span style="font-size:22px;font-weight:700;padding-top:18px">x</span><label class="f" style="align-items:center">${esc(g.t2)}<input class="sc" id="pb-${g.id}" data-pk="${g.id}" data-side="b" inputmode="numeric" type="number" min="0" max="30" value="${esc(b)}" ${lock?'disabled':''}></label></div>
-  ${(()=>{const o=calc(g)?.out[me];return o?`<p class="row" style="justify-content:center;gap:6px;font-weight:700">Você fez ${n3(o.total)}${[o.mention,o.rei?'rei':null,o.hit[0]?'cravada':null].filter(Boolean).map(k=>mini(k,1,false)).join('')}</p>`:''})()}<p class="small muted" style="text-align:center">${lock?(full(k)?`Fechado no apito. Seu palpite: ${k.a} x ${k.b}.`:'Fechado no apito. Palpite de papel ou WhatsApp ainda entra pelo organizador.'):full(k)?'Palpite salvo; mudar substitui o anterior.':'Fecha no apito, pelo horário de Brasília.'}</p></div>`}).join('');
- return `<div class="card" style="margin-bottom:18px"><h2>Palpites de ${esc(state.me.name)}</h2><p>Preencha os dois números de cada jogo e salve. Dá para mudar até o apito.</p>${open?'<div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button></div>':'<p class="small muted">Nenhum jogo aberto para palpite agora.</p>'}</div>
- <div class="grid">${games}</div>${open?'<div class="row" style="margin-top:18px"><button class="b p" data-act="salvarPalpites">Salvar palpites</button><span class="small muted">Os dois números são obrigatórios em cada jogo.</span></div>':''}`;
+ const me=state.me.id, open=state.allGames.filter(g=>!started(g)).sort((a,b)=>a.ko-b.ko);
+ if(!open.length)return `<div class="card"><h2>Palpites de ${esc(state.me.name)}</h2><p>Nenhum jogo aberto para palpite agora. Os jogos que já começaram, com os seus pontos, ficam na aba Jogos.</p><div><button class="b" data-go="jogos">Ver os jogos</button></div></div>`;
+ const grp=new Map();open.forEach(g=>{const k=g.comp+'|'+g.rodada;if(!grp.has(k))grp.set(k,[]);grp.get(k).push(g)});
+ const multi=state.comps.length>1;
+ const card=g=>{const k=(state.picks[g.id]||{})[me]||{},d=draft[g.id]||{},a=d.a??k.a??'',b=d.b??k.b??'';
+  return `<div class="card">${gameHead(g)}<div class="row" style="justify-content:center"><label class="f" style="align-items:center">${esc(g.t1)}<input class="sc" id="pa-${g.id}" data-pk="${g.id}" data-side="a" inputmode="numeric" type="number" min="0" max="30" value="${esc(a)}"></label><span style="font-size:22px;font-weight:700;padding-top:18px">x</span><label class="f" style="align-items:center">${esc(g.t2)}<input class="sc" id="pb-${g.id}" data-pk="${g.id}" data-side="b" inputmode="numeric" type="number" min="0" max="30" value="${esc(b)}"></label></div><p class="small muted" style="text-align:center">${full(k)?'Palpite salvo; mudar substitui o anterior.':'Fecha no apito, pelo horário de Brasília.'}</p></div>`};
+ return `<div class="card" style="margin-bottom:18px"><h2>Palpites de ${esc(state.me.name)}</h2><p>Preencha os dois números de cada jogo e salve. Dá para mudar até o apito. Os jogos que já começaram ficam na aba Jogos.</p><div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button></div></div>
+ ${[...grp].map(([k,gs])=>`<section style="margin-bottom:22px"><h2 style="margin-bottom:12px">${multi?esc(cname(gs[0].comp))+' · ':''}${esc(gs[0].rodada)}</h2><div class="grid">${gs.map(card).join('')}</div></section>`).join('')}
+ <div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button><span class="small muted">Os dois números são obrigatórios em cada jogo.</span></div>`;
 }
 
 function vMencoes(){
@@ -301,31 +314,42 @@ function vCalcada(){
  return `<div style="display:flex;flex-direction:column;gap:22px">${tTit}${tMen}${hero}<p class="small muted">Pontos e menções vêm de cada planilha, do jeito que ela calculava. Nas de 2026, a menção contava pelos pontos feitos no jogo: Doblete a partir de 2,5, Hat-trick 3,5, Poker-trick 4,5 e Grand Chelem 5,5. Naquela época não havia Sniper, Unicórnio, Lobo solitário nem estatísticas.</p></div>`;
 }
 
+const compOpts=sel=>state.comps.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+function casOpts(){const ids=state.comps.map(c=>c.id);if(!ids.includes(lpC))lpC=curComp;
+ const gc=state.allGames.filter(g=>g.comp===lpC),rs=rodadasOf(gc).map(x=>x[0]);
+ if(!rs.includes(lpR)){const op=gc.filter(g=>!done(g)).sort((a,b)=>a.ko-b.ko)[0];lpR=op?op.rodada:rs[rs.length-1]??null;}
+ return {c:compOpts(lpC),r:rs.map(r=>`<option ${r===lpR?'selected':''}>${esc(r)}</option>`).join(''),
+  g:gc.filter(g=>g.rodada===lpR).sort((a,b)=>a.ko-b.ko).map(g=>`<option value="${g.id}">${esc(g.t1)} x ${esc(g.t2)} · ${fmt(g.ko)}</option>`).join('')};}
 function linkCard(){if(!newLink)return '';return `<div class="note" style="display:flex;flex-direction:column;gap:8px"><strong>Link de ${esc(newLink.name)}</strong><p class="small">Mande só para ${esc(newLink.name)}: quem abrir este link entra como essa pessoa. Ele aparece só agora; se perder, gere um novo.</p><div class="linkbox">${esc(newLink.url)}</div><div class="row"><button class="b p" data-act="copiaLink">Copiar link</button><button class="b" data-act="fechaLink">Fechar</button></div></div>`;}
 function vAdmin(){
  const ps=state.people, gs=byKo(), startedG=gs.filter(started);
- const res=startedG.length?startedG.map(g=>`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px"><span class="small muted">${fmt(g.ko)}</span><div class="row" style="justify-content:space-between;font-weight:600"><label for="r1-${g.id}" style="flex:1">${esc(g.t1)}</label><input class="sc" id="r1-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r1??''}"><span>x</span><input class="sc" id="r2-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r2??''}"><label for="r2-${g.id}" style="flex:1;text-align:right">${esc(g.t2)}</label></div>${done(g)?`<div class="badges" style="gap:6px 14px">${Object.values(calc(g).out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`).join('')||'<span class="small muted">Sem menção neste jogo.</span>'}</div>`:''}<div class="row"><button class="b p" data-act="placar" data-g="${g.id}">Salvar placar final</button>${done(g)?`<button class="b" data-act="tiraPlacar" data-g="${g.id}">Apagar placar</button>`:''}</div></div>`).join(''):'<p class="small muted">Nenhum jogo começou ainda. O placar entra aqui depois do apito.</p>';
- const quem=gs.map(g=>{const falt=ps.filter(p=>!hasPick(g,p));return `<tr><th scope="row" style="font-weight:600">${esc(g.t1)} x ${esc(g.t2)}</th><td>${ps.length-falt.length} de ${ps.length}</td><td style="color:var(--warn);font-weight:600">${falt.length?falt.length<=3?falt.map(p=>esc(p.name)).join(', '):falt.length+' pessoas':'<span class="muted">ninguém</span>'}</td></tr>`}).join('');
+ const resCard=g=>`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px"><span class="small muted">${fmt(g.ko)}</span><div class="row" style="justify-content:space-between;font-weight:600"><label for="r1-${g.id}" style="flex:1">${esc(g.t1)}</label><input class="sc" id="r1-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r1??''}"><span>x</span><input class="sc" id="r2-${g.id}" type="number" min="0" inputmode="numeric" value="${g.r2??''}"><label for="r2-${g.id}" style="flex:1;text-align:right">${esc(g.t2)}</label></div>${done(g)?`<div class="badges" style="gap:6px 14px">${Object.values(calc(g).out).filter(o=>o.mention).map(o=>`${mlabel(o.mention)} <span class="small">${esc(pname(o.pid))}</span>`).join('')||'<span class="small muted">Sem menção neste jogo.</span>'}</div>`:''}<div class="row"><button class="b p" data-act="placar" data-g="${g.id}">Salvar placar final</button>${done(g)?`<button class="b" data-act="tiraPlacar" data-g="${g.id}">Apagar placar</button>`:''}</div></div>`;
+ const pend=startedG.filter(g=>!done(g)), rods=rodadasOf(startedG.filter(done)).reverse();
+ const res=!startedG.length?'<p class="small muted">Nenhum jogo deste campeonato começou ainda. O placar entra aqui depois do apito.</p>'
+  :(pend.length?pend.map(resCard).join(''):'<p class="small muted">Nenhum placar pendente.</p>')+rods.map(([r,g2])=>`<details><summary style="cursor:pointer;font-weight:600">${esc(r)}: placares lançados (${g2.length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${g2.map(resCard).join('')}</div></details>`).join('');
+ const quem=gs.filter(g=>!done(g)).map(g=>{const falt=ps.filter(p=>!hasPick(g,p));return `<tr><th scope="row" style="font-weight:600">${esc(g.t1)} x ${esc(g.t2)}</th><td>${ps.length-falt.length} de ${ps.length}</td><td style="color:var(--warn);font-weight:600">${falt.length?falt.length<=3?falt.map(p=>esc(p.name)).join(', '):falt.length+' pessoas':'<span class="muted">ninguém</span>'}</td></tr>`}).join('');
  const lanc=[];gs.forEach(g=>Object.entries(state.picks[g.id]||{}).forEach(([pid,k])=>{if(k.by==='admin')lanc.push(`<li>${esc(pname(pid))}: ${esc(g.t1)} ${k.a} x ${k.b} ${esc(g.t2)}, por ${esc(k.via)}, lançado ${fmt(k.at)}${k.at>g.ko?(k.ok?' (depois do apito, conferido)':' <strong style="color:var(--warn)">(depois do apito, a conferir)</strong>'):''}</li>`)}));
- const jogos=gs.map(g=>{if(editing===g.id){const p=parts(g.ko);return `<li style="border:1px solid var(--line);border-radius:10px;padding:10px;list-style:none"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Rodada<input id="e-r" value="${esc(g.rodada)}"></label><label class="f">Data<input id="e-d" type="date" value="${p.d}"></label><label class="f">Hora (Brasília)<input id="e-h" type="time" value="${p.t}"></label><label class="f">Time 1<input id="e-1" value="${esc(g.t1)}"></label><label class="f">Time 2<input id="e-2" value="${esc(g.t2)}"></label></div><div class="row" style="margin-top:8px"><button class="b p" data-act="salvaJogo" data-g="${g.id}">Salvar jogo</button><button class="b" data-act="cancelaJogo">Cancelar</button></div></li>`}
-  return `<li style="list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><strong>${esc(g.t1)} x ${esc(g.t2)}</strong><br><span class="small muted">${fmt(g.ko)} · ${esc(g.rodada)}</span></span><span class="row"><button class="b" data-act="editaJogo" data-g="${g.id}">Editar</button><button class="b d" data-act="tiraJogo" data-g="${g.id}">${armed==='j'+g.id?'Confirmar remoção':'Remover'}</button></span></li>`}).join('');
+ const jogoLi=g=>{if(editing===g.id){const p=parts(g.ko);return `<li style="border:1px solid var(--line);border-radius:10px;padding:10px;list-style:none"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Campeonato<select id="e-c">${compOpts(g.comp)}</select></label><label class="f">Rodada<input id="e-r" value="${esc(g.rodada)}"></label><label class="f">Data<input id="e-d" type="date" value="${p.d}"></label><label class="f">Hora (Brasília)<input id="e-h" type="time" value="${p.t}"></label><label class="f">Time 1<input id="e-1" value="${esc(g.t1)}"></label><label class="f">Time 2<input id="e-2" value="${esc(g.t2)}"></label></div><div class="row" style="margin-top:8px"><button class="b p" data-act="salvaJogo" data-g="${g.id}">Salvar jogo</button><button class="b" data-act="cancelaJogo">Cancelar</button></div></li>`}
+  return `<li style="list-style:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span><strong>${esc(g.t1)} x ${esc(g.t2)}</strong><br><span class="small muted">${fmt(g.ko)} · ${esc(g.rodada)}</span></span><span class="row"><button class="b" data-act="editaJogo" data-g="${g.id}">Editar</button><button class="b d" data-act="tiraJogo" data-g="${g.id}">${armed==='j'+g.id?'Confirmar remoção':'Remover'}</button></span></li>`};
+ const jogos=rodadasOf(gs).reverse().map(([r,g2])=>{const li=g2.map(jogoLi).join('');return g2.every(done)?`<li style="list-style:none"><details><summary style="cursor:pointer;font-weight:600;padding:6px 0">${esc(r)} · encerrada · ${g2.length} jogos</summary><ul style="margin:0;padding:0">${li}</ul></details></li>`:`<li style="list-style:none;font-weight:700;margin-top:8px">${esc(r)}</li>${li}`}).join('');
  const pv=pasted?`<div class="note"><strong>Confira antes de salvar:</strong><ul style="margin:6px 0;padding-left:20px">${pasted.ok.map(x=>`<li>${fmt(x.ko)}: ${esc(x.t1)} x ${esc(x.t2)}</li>`).join('')}</ul>${pasted.bad.length?`<p>Não entendi: ${pasted.bad.map(esc).join(' | ')}</p>`:''}<div class="row">${pasted.ok.length?`<button class="b p" data-act="salvaLista">Salvar ${pasted.ok.length} jogos</button>`:''}<button class="b" data-act="cancelaLista">Cancelar</button></div></div>`:'';
  const lastR=gs[gs.length-1]?.rodada??'Rodada 1';
- return `<div class="grid">
- <div class="card"><h2>Participantes</h2><p class="small muted">Cada pessoa entra pelo próprio link, sem senha. Inclua o nome, copie o link e mande para ela.</p>${linkCard()}<ul style="margin:0;padding:0">${ps.map(p=>`<li style="list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(p.name)}${p.admin?' <span class="tag">organizador</span>':''}</span>${p.admin?'':`<span class="row"><button class="b" data-act="novoLink" data-p="${p.id}">${armed==='l'+p.id?'Confirmar novo link':'Gerar novo link'}</button><button class="b d" data-act="tiraPessoa" data-p="${p.id}">${armed==='p'+p.id?'Confirmar remoção':'Remover'}</button></span>`}</li>`).join('')}</ul>
-  <div class="row"><label class="f" style="flex:1">Nome<input id="np" maxlength="40"></label><button class="b p" data-act="addPessoa" style="align-self:flex-end">Incluir</button></div><p class="small muted">Gerar novo link faz o link antigo parar de funcionar. Remover apaga os palpites da pessoa.</p></div>
+ const cas=casOpts();
+ return `${compBar()}<div class="grid">
+ <div class="card"><h2>Participantes</h2><p class="small muted">Inclua o nome e mande o endereço do site. No primeiro acesso a pessoa escolhe o nome e cria um PIN de 4 números. O link pessoal continua valendo como alternativa.</p>${linkCard()}<ul style="margin:0;padding:0">${ps.map(p=>`<li style="list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(p.name)}${p.admin?' <span class="tag">organizador</span>':''} <span class="small muted">${p.pin?'PIN criado':'sem PIN ainda'}</span></span>${p.admin?'':`<span class="row">${p.pin?`<button class="b" data-act="apagaPin" data-p="${p.id}">${armed==='k'+p.id?'Confirmar: apagar PIN':'Apagar PIN'}</button>`:''}<button class="b" data-act="novoLink" data-p="${p.id}">${armed==='l'+p.id?'Confirmar novo link':'Gerar novo link'}</button><button class="b d" data-act="tiraPessoa" data-p="${p.id}">${armed==='p'+p.id?'Confirmar remoção':'Remover'}</button></span>`}</li>`).join('')}</ul>
+  <div class="row"><label class="f" style="flex:1">Nome<input id="np" maxlength="40"></label><button class="b p" data-act="addPessoa" style="align-self:flex-end">Incluir</button></div><p class="small muted">Apagar PIN serve para quem esqueceu: a pessoa cria um novo no próximo acesso. Gerar novo link faz o link antigo parar de funcionar. Remover apaga os palpites da pessoa.</p></div>
  <div class="card"><h2>Lançar resultado</h2><p class="small muted">Jogos que já começaram. Vale o placar até o fim da prorrogação; pênaltis não contam. Ao salvar, pontos, ranking e menções se recalculam para todos.</p>${res}</div>
- <div class="card"><h2>Lançar palpite por alguém</h2><p class="small muted">Para quem entregou no papel ou mandou pelo WhatsApp. Vale mesmo lançado depois do apito; você confere se chegou a tempo.</p>
-  <label class="f">Participante<select id="lp-p">${ps.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
-  <label class="f">Jogo<select id="lp-g">${gs.map(g=>`<option value="${g.id}">${esc(g.t1)} x ${esc(g.t2)} · ${fmt(g.ko)}</option>`).join('')}</select></label>
+ <div class="card"><h2>Lançar palpite por alguém</h2><p class="small muted">Para quem entregou no papel ou mandou pelo WhatsApp. Escolha o campeonato, a rodada e o jogo. Vale mesmo lançado depois do apito; você confere se chegou a tempo.</p>
+  <label class="f">Participante<select id="lp-p">${ps.map(p=>`<option value="${p.id}" ${p.id===lpP?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"><label class="f">Campeonato<select id="lp-c" data-cas="c">${cas.c}</select></label><label class="f">Rodada<select id="lp-r" data-cas="r">${cas.r}</select></label></div><label class="f">Jogo<select id="lp-g">${cas.g}</select></label>
   <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><label class="f">Gols time 1<input id="lp-a" type="number" min="0" inputmode="numeric"></label><label class="f">Gols time 2<input id="lp-b" type="number" min="0" inputmode="numeric"></label><label class="f">Veio por<select id="lp-v"><option>papel</option><option>WhatsApp</option></select></label></div>
   <label class="row" style="font-size:15px;min-height:44px"><input type="checkbox" id="lp-ok" style="width:22px;min-height:22px;accent-color:#0b5d3b"> Conferi que chegou antes do apito</label>
   <button class="b p" data-act="lancaPalpite">Salvar palpite</button>${lanc.length?`<ul class="small" style="margin:0;padding-left:20px">${lanc.join('')}</ul>`:''}</div>
  <div class="card"><h2>Quem já palpitou</h2><div class="scroll"><table><thead><tr><th>Jogo</th><th>Recebidos</th><th>Faltam</th></tr></thead><tbody>${quem}</tbody></table></div><button class="b" data-act="lembrete">Copiar lembrete para o WhatsApp</button></div>
- <div class="card"><h2>Jogos da competição</h2><p class="small muted">Inclua, edite (jogo adiado: mude data e hora, e os palpites ficam abertos até o novo horário) ou remova.</p><ul style="margin:0;padding:0">${jogos}</ul>
-  <h3>Cadastrar jogo</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Rodada<input id="n-r" value="${esc(lastR)}"></label><label class="f">Data<input id="n-d" type="date"></label><label class="f">Hora (Brasília)<input id="n-h" type="time" value="16:00"></label><label class="f">Time 1 (mandante)<input id="n-1"></label><label class="f">Time 2<input id="n-2"></label></div><button class="b p" data-act="addJogo">Adicionar jogo</button>
+ <div class="card"><h2>Jogos de ${esc(state.comp)}</h2><p class="small muted">Inclua, edite (jogo adiado: mude data e hora, e os palpites ficam abertos até o novo horário) ou remova.</p><ul style="margin:0;padding:0">${jogos}</ul>
+  <h3>Cadastrar jogo</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Campeonato<select id="n-c">${compOpts(curComp)}</select></label><label class="f">Rodada<input id="n-r" value="${esc(lastR)}"></label><label class="f">Data<input id="n-d" type="date"></label><label class="f">Hora (Brasília)<input id="n-h" type="time" value="16:00"></label><label class="f">Time 1 (mandante)<input id="n-1"></label><label class="f">Time 2<input id="n-2"></label></div><button class="b p" data-act="addJogo">Adicionar jogo</button>
   <label class="f" for="lista" style="margin-top:6px;color:var(--ink);font-weight:600">Ou cole a lista, um jogo por linha (usa a rodada acima)</label><textarea id="lista" rows="3" placeholder="03/01 12h Arsenal x Chelsea"></textarea><button class="b" data-act="conferirLista">Conferir antes de salvar</button>${pv}</div>
- <div class="card"><h2>Competição</h2><label class="f">Nome<input id="comp" value="${esc(state.comp)}" maxlength="60"></label><button class="b p" data-act="salvaComp">Salvar nome</button></div>
+ <div class="card"><h2>Campeonatos</h2><p class="small muted">Pode ter mais de um ao mesmo tempo. Cada um tem o seu ranking; os botões no alto trocam de campeonato.</p>${state.comps.map(c=>`<div class="row"><label class="f" style="flex:1">Nome<input id="cn-${c.id}" value="${esc(c.name)}" maxlength="60"></label><button class="b" data-act="salvaComp" data-c="${c.id}" style="align-self:flex-end">Salvar nome</button></div>`).join('')}<div class="row"><label class="f" style="flex:1">Novo campeonato<input id="cn-novo" maxlength="60" placeholder="Ex.: Copa do Brasil 2027"></label><button class="b p" data-act="novoComp" style="align-self:flex-end">Criar</button></div></div>
  </div>`;
 }
 
@@ -334,11 +358,26 @@ function vRegras(){
  <div class="card"><h2>Ranking</h2><p>Soma dos pontos de todos os jogos, um ranking por competição.</p><p>Sem desempate: quem tem o mesmo total fica na mesma posição. A tela mostra 3 casas.</p><p>A seta compara com a posição no fim da rodada anterior.</p></div>
  <div class="card"><h2>Placar e prazos</h2><p>Vale o placar até o fim da prorrogação; pênaltis não contam.</p><p>O palpite fecha no apito, pelo horário de Brasília, e o dos outros só aparece quando o jogo começa.</p><p>Palpite de papel ou WhatsApp lançado pelo organizador depois do apito vale; ele confere se chegou a tempo.</p></div>
  <div class="card"><h2>Estatísticas</h2><p class="row"><span class="bd">${ART.rei()}</span><span><strong>Rei da partida:</strong> mais pontos no jogo.</span></p><p class="row"><span class="bd">${ART.reirodada()}</span><span><strong>Rei da rodada:</strong> mais pontos somando os jogos da rodada.</span></p><p class="row"><span class="bd">${ART.cravada()}</span><span><strong>Cravada:</strong> acertou o placar exato, mesmo dividido.</span></p><p class="small muted">Empatados levam juntos. Não dão menção.</p></div>
- <div class="card"><h2>Seu acesso</h2><p>Você está como <strong>${esc(state.me.name)}</strong>. Para abrir em outro aparelho, copie seu link e abra lá. Não mande para ninguém: quem tiver o link entra como você.</p><div class="row"><button class="b" data-act="copiaMeu">Copiar meu link</button><button class="b d" data-act="sair">${armed==='sair'?'Confirmar: sair deste aparelho':'Sair deste aparelho'}</button></div></div></div>`;
+ <div class="card"><h2>Seu acesso</h2><p>Você está como <strong>${esc(state.me.name)}</strong>. Em outro aparelho, abra o site, escolha seu nome e digite seu PIN.</p><div class="row"><label class="f">${state.people.find(p=>p.id===state.me.id)?.pin?'Novo PIN':'Criar PIN'} (4 números)<input id="mp-1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label><label class="f">Repita o PIN<input id="mp-2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label><button class="b p" data-act="meuPin" style="align-self:flex-end">Salvar PIN</button></div><div class="row"><button class="b d" data-act="sair">${armed==='sair'?'Confirmar: sair deste aparelho':'Sair deste aparelho'}</button></div></div></div>`;
 }
 
 // telas sem acesso
-function vSemAcesso(invalid){return `<div class="card center"><h2>${invalid?'Este link não vale mais':'Bem-vindo ao Palpitômetro'}</h2><p>${invalid?'O organizador pode ter gerado um link novo para você. Peça o link atualizado a ele.':'Para entrar, abra o link pessoal que o organizador te mandou. Não precisa de senha.'}</p></div>`;}
+function vSemAcesso(invalid){
+ if(!names)return `<div class="card center"><h2>Bem-vindo ao Palpitômetro</h2><p>Carregando os nomes…</p></div>`;
+ const p=names.find(x=>x.id===loginId);
+ return `<div class="card center"><h2>${invalid?'Entre de novo':'Bem-vindo ao Palpitômetro'}</h2>${invalid?'<p class="small muted">Seu acesso neste aparelho acabou. Escolha seu nome e digite seu PIN.</p>':''}
+ <label class="f">Seu nome<select id="li-n" data-login="1"><option value="">Escolha seu nome</option>${names.map(x=>`<option value="${x.id}" ${x.id===loginId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+ ${p?(p.pin?`<label class="f">Seu PIN<input id="li-1" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>`
+  :`<p class="small">Primeiro acesso de ${esc(p.name)}: crie um PIN de 4 números. Você vai usar ele para entrar de qualquer aparelho.</p><label class="f">Crie seu PIN<input id="li-1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label><label class="f">Repita o PIN<input id="li-2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>`)
+  +`<button class="b p" data-act="entrar">Entrar</button>`:''}
+ <p class="small muted">Não achou seu nome? Peça ao organizador para incluir. Esqueceu o PIN? Ele apaga e você cria outro.</p></div>`;
+}
+let tt;function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3000);}
+const val=id=>document.getElementById(id)?.value??'';
+const num=v=>{if(v===''||v==null)return null;const n=Math.floor(+v);return Number.isFinite(n)&&n>=0&&n<=30?n:NaN;};
+const bad=n=>n==null||Number.isNaN(n);
+function copy(txt,ok){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>toast(ok),()=>toast('Não consegui copiar; selecione e copie à mão'));else toast('Não consegui copiar; selecione e copie à mão');}
+
 function vSetup(){return `<div class="card center"><h2>Primeiro acesso</h2><p>Ninguém configurou o palpitômetro ainda. Quem fizer isto agora vira o organizador, com acesso ao Admin.</p><label class="f">Seu nome<input id="su-n" maxlength="40"></label><button class="b p" data-act="setup">Começar como organizador</button><p class="small muted">Depois você inclui o grupo no Admin e manda o link de cada um.</p></div>`;}
 
 let mode='load';
@@ -350,12 +389,6 @@ function render(){
  else if(mode==='err')m.innerHTML='<div class="card center"><h2>Não consegui carregar</h2><p>Confira a internet e tente de novo.</p><button class="b p" data-act="recarregar">Tentar de novo</button></div>';
  else{if((view==='admin'&&!state.me.admin)||view==='mencoes')view='ranking';m.innerHTML={ranking:vRanking,jogos:vJogos,palpitar:vPalpitar,mencoes:vMencoes,calcada:vCalcada,admin:vAdmin,regras:vRegras}[view]();}
 }
-let tt;function toast(s){const e=document.getElementById('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3000);}
-const val=id=>document.getElementById(id)?.value??'';
-const num=v=>{if(v===''||v==null)return null;const n=Math.floor(+v);return Number.isFinite(n)&&n>=0&&n<=30?n:NaN;};
-const bad=n=>n==null||Number.isNaN(n);
-function copy(txt,ok){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>toast(ok),()=>toast('Não consegui copiar; selecione e copie à mão'));else toast('Não consegui copiar; selecione e copie à mão');}
-
 const ACT={
  async recarregar(){await boot();return false},
  async setup(){const n=val('su-n').trim();if(!n){toast('Escreva seu nome');return false}token=await rpc('setup_admin',{p_name:n});localStorage.setItem(TKEY,token);await refresh();mode='app';view='admin';toast('Pronto, você é o organizador');},
@@ -364,37 +397,51 @@ const ACT={
   const n=await rpc('save_picks',{p_token:token,p_picks:L});draft={};toast(nb?`${n} salvos; ${nb} com um número faltando`:n<L.length?`${n} salvos; algum jogo já tinha fechado`:`${n} palpites salvos`);},
  async placar(b){const id=b.dataset.g,a=num(val('r1-'+id)),c=num(val('r2-'+id));if(bad(a)||bad(c)){toast('Preencha os dois números do placar');return false}await rpc('admin_set_result',{p_token:token,p_game:id,p_r1:a,p_r2:c});toast('Placar salvo');},
  async tiraPlacar(b){await rpc('admin_set_result',{p_token:token,p_game:b.dataset.g,p_r1:null,p_r2:null});toast('Placar apagado');},
- async lancaPalpite(){const pid=val('lp-p'),gid=val('lp-g'),a=num(val('lp-a')),b=num(val('lp-b'));if(!pid||!gid||bad(a)||bad(b)){toast('Escolha a pessoa e preencha os dois números');return false}await rpc('admin_set_pick',{p_token:token,p_person:pid,p_game:gid,p_a:a,p_b:b,p_via:val('lp-v'),p_ok:document.getElementById('lp-ok').checked});toast('Palpite lançado');},
- lembrete(){const lines=byKo().filter(g=>!started(g)).map(g=>{const f=state.people.filter(p=>!hasPick(g,p));return f.length?`${g.t1} x ${g.t2} (${fmt(g.ko)}): ${f.map(p=>p.name).join(', ')}`:''}).filter(Boolean);
-  copy(lines.length?`Palpitômetro: faltam palpites\n${lines.join('\n')}\nPalpite pelo seu link pessoal.`:'Palpitômetro: todo mundo já palpitou nos jogos abertos.','Lembrete copiado');return false;},
+ async lancaPalpite(){lpP=val('lp-p');const pid=val('lp-p'),gid=val('lp-g'),a=num(val('lp-a')),b=num(val('lp-b'));if(!pid||!gid||bad(a)||bad(b)){toast('Escolha a pessoa e preencha os dois números');return false}await rpc('admin_set_pick',{p_token:token,p_person:pid,p_game:gid,p_a:a,p_b:b,p_via:val('lp-v'),p_ok:document.getElementById('lp-ok').checked});toast('Palpite lançado');},
+ lembrete(){const lines=[...state.allGames].sort((a,b)=>a.ko-b.ko).filter(g=>!started(g)).map(g=>{const f=state.people.filter(p=>!hasPick(g,p));return f.length?`${g.t1} x ${g.t2} (${fmt(g.ko)}): ${f.map(p=>p.name).join(', ')}`:''}).filter(Boolean);
+  copy(lines.length?`Palpitômetro: faltam palpites\n${lines.join('\n')}\nPalpite em ${siteUrl()} com seu nome e PIN.`:'Palpitômetro: todo mundo já palpitou nos jogos abertos.','Lembrete copiado');return false;},
  async addPessoa(){const n=val('np').trim();if(!n){toast('Escreva um nome');return false}const t=await rpc('admin_add_person',{p_token:token,p_name:n});newLink={name:n,url:linkFor(t)};toast(n+' incluído');},
  async novoLink(b){const id=b.dataset.p;if(armed!=='l'+id){armed='l'+id;return}armed=null;const t=await rpc('admin_new_link',{p_token:token,p_person:id});newLink={name:pname(id),url:linkFor(t)};toast('Link novo gerado');},
  copiaLink(){copy(newLink.url,'Link copiado');return false},
  fechaLink(){newLink=null},
  copiaMeu(){copy(linkFor(token),'Seu link foi copiado');return false},
- sair(){if(armed!=='sair'){armed='sair';return}armed=null;localStorage.removeItem(TKEY);token=null;state=null;mode='none';},
+ async entrar(){const p=names.find(x=>x.id===val('li-n'));if(!p){toast('Escolha seu nome');return false}const a=val('li-1').trim();
+  if(!/^\d{4}$/.test(a)){toast('O PIN tem 4 números');return false}
+  if(!p.pin&&a!==val('li-2').trim()){toast('Os dois PINs não batem');return false}
+  const t=await rpc('pin_login',{p_person:p.id,p_pin:a});if(!t){toast('PIN errado. Depois de 5 erros, ele trava por 15 minutos.');return false}
+  token=t;localStorage.setItem(TKEY,t);if(!(await refresh())){toast('Não consegui entrar');return false}mode='app';view='palpitar';toast('Olá, '+p.name);},
+ async meuPin(){const a=val('mp-1').trim(),b=val('mp-2').trim();if(!/^\d{4}$/.test(a)){toast('O PIN tem 4 números');return false}if(a!==b){toast('Os dois PINs não batem');return false}
+  await rpc('set_pin',{p_token:token,p_pin:a});toast('PIN salvo');},
+ async apagaPin(b){const id=b.dataset.p;if(armed!=='k'+id){armed='k'+id;return}armed=null;await rpc('admin_reset_pin',{p_token:token,p_person:id});toast('PIN apagado');},
+ async sair(){if(armed!=='sair'){armed='sair';return}armed=null;try{await rpc('logout',{p_token:token})}catch(e){}localStorage.removeItem(TKEY);token=null;state=null;mode='none';await loadNames();},
  async tiraPessoa(b){const id=b.dataset.p;if(armed!=='p'+id){armed='p'+id;return}armed=null;await rpc('admin_remove_person',{p_token:token,p_person:id});toast('Participante removido');},
  editaJogo(b){editing=b.dataset.g},cancelaJogo(){editing=null},
- async salvaJogo(b){const ko=Date.parse(`${val('e-d')}T${val('e-h')}:00-03:00`);if(!val('e-1').trim()||!val('e-2').trim()||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:b.dataset.g,p_rodada:val('e-r'),p_t1:val('e-1'),p_t2:val('e-2'),p_ko:new Date(ko).toISOString()});editing=null;toast('Jogo salvo');},
+ async salvaJogo(b){const ko=Date.parse(`${val('e-d')}T${val('e-h')}:00-03:00`);if(!val('e-1').trim()||!val('e-2').trim()||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:b.dataset.g,p_comp:+val('e-c'),p_rodada:val('e-r'),p_t1:val('e-1'),p_t2:val('e-2'),p_ko:new Date(ko).toISOString()});editing=null;toast('Jogo salvo');},
  async tiraJogo(b){const id=b.dataset.g;if(armed!=='j'+id){armed='j'+id;return}armed=null;await rpc('admin_remove_game',{p_token:token,p_game:id});toast('Jogo removido');},
- async addJogo(){const ko=Date.parse(`${val('n-d')}T${val('n-h')}:00-03:00`),t1=val('n-1').trim(),t2=val('n-2').trim();if(!t1||!t2||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:null,p_rodada:val('n-r'),p_t1:t1,p_t2:t2,p_ko:new Date(ko).toISOString()});toast('Jogo adicionado');},
- conferirLista(){const ok=[],bd=[],rod=val('n-r').trim()||'Rodada 1',ref=parts(now()),yr=+ref.d.slice(0,4),mo0=+ref.d.slice(5,7);val('lista').split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{1,2})\/(\d{1,2})\s+(\d{1,2})(?:[:h](\d{2}))?h?\s+(.+?)\s+x\s+(.+)$/i);if(!m){bd.push(l);return}const mo=+m[2],y=mo<mo0-6?yr+1:yr,ko=T(y,mo,+m[1],`${m[3].padStart(2,'0')}:${m[4]||'00'}`);if(Number.isNaN(ko)){bd.push(l);return}ok.push({t1:m[5],t2:m[6],ko,rodada:rod})});pasted={ok,bad:bd};},
- async salvaLista(){for(const x of pasted.ok)await rpc('admin_save_game',{p_token:token,p_id:null,p_rodada:x.rodada,p_t1:x.t1,p_t2:x.t2,p_ko:new Date(x.ko).toISOString()});toast(pasted.ok.length+' jogos salvos');pasted=null;},
+ async addJogo(){const ko=Date.parse(`${val('n-d')}T${val('n-h')}:00-03:00`),t1=val('n-1').trim(),t2=val('n-2').trim();if(!t1||!t2||Number.isNaN(ko)){toast('Preencha data, hora e os dois times');return false}await rpc('admin_save_game',{p_token:token,p_id:null,p_comp:+val('n-c'),p_rodada:val('n-r'),p_t1:t1,p_t2:t2,p_ko:new Date(ko).toISOString()});toast('Jogo adicionado');},
+ conferirLista(){const ok=[],bd=[],rod=val('n-r').trim()||'Rodada 1',ref=parts(now()),yr=+ref.d.slice(0,4),mo0=+ref.d.slice(5,7);val('lista').split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{1,2})\/(\d{1,2})\s+(\d{1,2})(?:[:h](\d{2}))?h?\s+(.+?)\s+x\s+(.+)$/i);if(!m){bd.push(l);return}const mo=+m[2],y=mo<mo0-6?yr+1:yr,ko=T(y,mo,+m[1],`${m[3].padStart(2,'0')}:${m[4]||'00'}`);if(Number.isNaN(ko)){bd.push(l);return}ok.push({t1:m[5],t2:m[6],ko,rodada:rod,comp:+val('n-c')})});pasted={ok,bad:bd};},
+ async salvaLista(){for(const x of pasted.ok)await rpc('admin_save_game',{p_token:token,p_id:null,p_comp:x.comp,p_rodada:x.rodada,p_t1:x.t1,p_t2:x.t2,p_ko:new Date(x.ko).toISOString()});toast(pasted.ok.length+' jogos salvos');pasted=null;},
  cancelaLista(){pasted=null},
- async salvaComp(){await rpc('admin_set_comp',{p_token:token,p_comp:val('comp')});toast('Nome salvo');}
+ async salvaComp(b){await rpc('admin_save_comp',{p_token:token,p_id:+b.dataset.c,p_name:val('cn-'+b.dataset.c)});toast('Nome salvo');},
+ async novoComp(){const n=val('cn-novo').trim();if(!n){toast('Escreva o nome do campeonato');return false}curComp=await rpc('admin_save_comp',{p_token:token,p_id:null,p_name:n});localStorage.setItem('palpitometro-comp',curComp);toast('Campeonato criado');}
 };
-document.addEventListener('click',async e=>{const go=e.target.closest('[data-go]');if(go){view=go.dataset.go;armed=null;editing=null;render();window.scrollTo(0,0);return}
- const b=e.target.closest('[data-act]');if(!b||busy)return;const a=b.dataset.act;if(!['tiraPessoa','tiraJogo','novoLink','sair'].includes(a))armed=null;
+document.addEventListener('click',async e=>{const cb=e.target.closest('[data-comp]');if(cb){curComp=+cb.dataset.comp;localStorage.setItem('palpitometro-comp',curComp);lpC=curComp;lpR=null;pickComp();render();return}
+ const go=e.target.closest('[data-go]');if(go){view=go.dataset.go;armed=null;editing=null;render();window.scrollTo(0,0);return}
+ const b=e.target.closest('[data-act]');if(!b||busy)return;const a=b.dataset.act;if(!['tiraPessoa','tiraJogo','novoLink','sair','apagaPin'].includes(a))armed=null;
  busy=true;b.disabled=true;
  try{const r=await ACT[a]?.(b);if(r!==false){if(mode==='app'&&token&&!['editaJogo','cancelaJogo','fechaLink','cancelaLista','conferirLista','sair'].includes(a))await refresh();render();}}
  catch(err){toast(err.message||'Algo deu errado');try{if(mode==='app'){await refresh();render();}}catch(e2){}}
  finally{busy=false;b.disabled=false;}
 });
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.login){loginId=t.value;render();document.getElementById('li-1')?.focus();return}
+ const c=t.dataset?.cas;if(!c)return;if(c==='c'){lpC=+t.value;lpR=null}else lpR=t.value;const o=casOpts();
+ if(c==='c')document.getElementById('lp-r').innerHTML=o.r;document.getElementById('lp-g').innerHTML=o.g;});
 document.addEventListener('input',e=>{const k=e.target.dataset?.pk;if(k){(draft[k]??={})[e.target.dataset.side]=e.target.value;}});
 async function quietRefresh(){if(mode!=='app'||busy)return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;try{if(await refresh())render();}catch(e){}}
 setInterval(quietRefresh,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)quietRefresh();});
 
+async function loadNames(){try{names=await rpc('list_names')}catch(e){names=[]}}
 async function boot(){
  const h=location.hash.match(/[#&]t=([0-9a-f]{32,})/i);
  if(h){localStorage.setItem(TKEY,h[1]);history.replaceState(null,'',location.pathname+location.search);}
@@ -402,7 +449,7 @@ async function boot(){
  try{
   if(token){if(await refresh()){mode='app';render();return}mode='invalid';}
   const st=await rpc('site_status');
-  if(!st.has_admin)mode='setup';else if(mode!=='invalid')mode='none';
+  if(!st.has_admin)mode='setup';else{if(mode!=='invalid')mode='none';await loadNames();}
  }catch(e){mode='err';}
  render();
 }
