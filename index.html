@@ -217,7 +217,7 @@ function vRanking(){
   const cnt={...r.s.m,rei:r.s.rei,reirodada:r.s.reiR,cravada:r.s.crav};const md=ORDEM.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join(''),es=ORDEM_E.filter(k=>cnt[k]).map(k=>mini(k,cnt[k])).join('');
   return `<tr${r.p.id===state.me.id?' style="background:var(--soft)"':''}><td class="pos">${r.pos}º</td><td>${ar}</td><th scope="row" style="font-size:17px">${esc(r.p.name)}</th><td class="n" style="font-weight:700;font-size:17px">${n3(r.tot)}</td><td class="n hide-s">${r.s.jogos}</td><td><div class="badges">${md||'<span class="muted small">—</span>'}</div></td><td><div class="badges">${es||'<span class="muted small">—</span>'}</div></td></tr>`}).join('');
  const reis=tb.reisR.map(x=>`<li><strong>${esc(x.r)}:</strong> ${x.ws.map(esc).join(', ')} com ${n3(x.best)}</li>`).join('');
- return `${compBar()}<div class="hero"><div class="card" style="gap:14px"><div class="row" style="justify-content:space-between"><h2>${esc(state.comp)}</h2><span class="tag">${tb.count} de ${state.games.length} jogos com placar</span></div>
+ return `<div class="hero"><div class="card" style="gap:14px"><div class="row" style="justify-content:space-between"><h2>${esc(state.comp)}</h2><span class="tag">${tb.count} de ${state.games.length} jogos com placar</span></div>
  <div class="scroll"><table><thead><tr><th>Pos.</th><th><span class="hide-s">Seta</span></th><th>Nome</th><th class="n">Pontos</th><th class="n hide-s">Jogos</th><th>Menções</th><th>Estatísticas</th></tr></thead><tbody>${body}</tbody></table></div>
  <p class="small muted">Sem desempate: mesmo total, mesma posição. A seta compara com a posição no fim da rodada anterior${tb.prev?'.':' e aparece a partir da segunda rodada com placar.'}</p></div>
  <div style="display:flex;flex-direction:column;gap:18px">${empty}<div class="card"><div class="row"><span class="bd">${ART.reirodada()}</span><h3>Rei da rodada</h3></div>${reis?`<ul style="margin:0;padding-left:20px">${reis}</ul>`:'<p>Aparece aqui assim que houver placar lançado na rodada.</p>'}<p class="small muted">Quem fez mais pontos somando os jogos da rodada. Empatados levam juntos.</p></div>
@@ -239,15 +239,15 @@ function gameCard(g){const P=state.picks[g.id]||{};let inner;
    inner=`<div class="scroll"><table><thead><tr><th>Nome</th><th>Palpite</th><th class="n">Pontos</th><th>Detalhe</th></tr></thead><tbody>${rows}</tbody></table></div>${c?'':'<p class="small muted">Os pontos aparecem quando o placar final for lançado.</p>'}`;}
   return `<div class="card">${gameHead(g)}${inner}</div>`}
 function vJogos(){
- if(!state.games.length)return compBar()+'<div class="card"><p>Nenhum jogo cadastrado neste campeonato.</p></div>';
- return compBar()+rodadasOf(state.games).reverse().map(([r,gs])=>{const body=`<div class="grid">${gs.map(gameCard).join('')}</div>`;
+ if(!state.games.length)return '<div class="card"><p>Nenhum jogo cadastrado neste campeonato.</p></div>';
+ return rodadasOf(state.games).reverse().map(([r,gs])=>{const body=`<div class="grid">${gs.map(gameCard).join('')}</div>`;
   return gs.every(done)?`<details class="card" style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:700;font-size:20px">${esc(r)} · encerrada · ${gs.length} jogos</summary><div style="margin-top:14px">${body}</div></details>`
    :`<section style="margin-bottom:24px"><h2 style="margin-bottom:12px">${esc(r)}</h2>${body}</section>`}).join('')+'<p class="small muted">Rodadas encerradas ficam fechadas; toque no nome para abrir.</p>';
 }
 
 function vPalpitar(){
- const me=state.me.id, allOpen=state.allGames.filter(g=>!started(g)).sort((a,b)=>a.ko-b.ko), open=allOpen.filter(g=>g.comp===curComp), bar=compBar(id=>allOpen.filter(g=>g.comp===id).length);
- if(!open.length)return bar+`<div class="card"><h2>Palpites de ${esc(state.me.name)}</h2><p>${allOpen.length?'Nenhum jogo aberto neste campeonato agora; os números nos botões mostram onde há jogos abertos.':'Nenhum jogo aberto para palpite agora.'} Os jogos que já começaram, com os seus pontos, ficam na aba Jogos.</p><div><button class="b" data-go="jogos">Ver os jogos</button></div></div>`;
+ const me=state.me.id, allOpen=state.allGames.filter(g=>!started(g)).sort((a,b)=>a.ko-b.ko), open=allOpen.filter(g=>g.comp===curComp), bar='';
+ if(!open.length)return bar+`<div class="card"><h2>Palpites de ${esc(state.me.name)}</h2><p>${allOpen.length?'Nenhum jogo aberto neste campeonato agora. No menu de campeonato, lá em cima, o número entre parênteses mostra onde há jogos abertos.':'Nenhum jogo aberto para palpite agora.'} Os jogos que já começaram, com os seus pontos, ficam na aba Jogos.</p><div><button class="b" data-go="jogos">Ver os jogos</button></div></div>`;
  const grp=new Map();open.forEach(g=>{const k=g.comp+'|'+g.rodada;if(!grp.has(k))grp.set(k,[]);grp.get(k).push(g)});
  const multi=false;
  const card=g=>{const k=(state.picks[g.id]||{})[me]||{},d=draft[g.id]||{},a=d.a??k.a??'',b=d.b??k.b??'';
@@ -354,7 +354,7 @@ function vAdmin(){
  <div class="card"><h2>Jogos cadastrados</h2><p class="small muted">Inclua, edite (jogo adiado: mude data e hora, e os palpites ficam abertos até o novo horário) ou remova.</p><ul style="margin:0;padding:0">${jogos}</ul>
   <h3>Cadastrar jogo</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px"><label class="f">Campeonato<select id="n-c">${compOpts(curComp)}</select></label><label class="f">Rodada<input id="n-r" value="${esc(lastR)}"></label><label class="f">Data<input id="n-d" type="date"></label><label class="f">Hora (Brasília)<input id="n-h" type="time" value="16:00"></label><label class="f">Time 1 (mandante)<input id="n-1"></label><label class="f">Time 2<input id="n-2"></label></div><button class="b p" data-act="addJogo">Adicionar jogo</button>
   <label class="f" for="lista" style="margin-top:6px;color:var(--ink);font-weight:600">Ou cole a lista, um jogo por linha (usa a rodada acima)</label><textarea id="lista" rows="3" placeholder="03/01 12h Arsenal x Chelsea"></textarea><button class="b" data-act="conferirLista">Conferir antes de salvar</button>${pv}</div>
- <div class="card"><h2>Campeonatos</h2><p class="small muted">Pode ter mais de um ao mesmo tempo. Cada um tem o seu ranking; os botões no alto do Ranking, de Jogos e de Palpitar trocam de campeonato.</p>${state.comps.map(c=>`<div class="row"><label class="f" style="flex:1">Nome<input id="cn-${c.id}" value="${esc(c.name)}" maxlength="60"></label><button class="b" data-act="salvaComp" data-c="${c.id}" style="align-self:flex-end">Salvar nome</button></div>`).join('')}<div class="row"><label class="f" style="flex:1">Novo campeonato<input id="cn-novo" maxlength="60" placeholder="Ex.: Copa do Brasil 2027"></label><button class="b p" data-act="novoComp" style="align-self:flex-end">Criar</button></div></div>
+ <div class="card"><h2>Campeonatos</h2><p class="small muted">Pode ter mais de um ao mesmo tempo. Cada um tem o seu ranking; o menu no alto do Ranking, de Jogos e de Palpitar troca de campeonato.</p>${state.comps.map(c=>`<div class="row"><label class="f" style="flex:1">Nome<input id="cn-${c.id}" value="${esc(c.name)}" maxlength="60"></label><button class="b" data-act="salvaComp" data-c="${c.id}" style="align-self:flex-end">Salvar nome</button></div>`).join('')}<div class="row"><label class="f" style="flex:1">Novo campeonato<input id="cn-novo" maxlength="60" placeholder="Ex.: Copa do Brasil 2027"></label><button class="b p" data-act="novoComp" style="align-self:flex-end">Criar</button></div></div>
  </div>`;
 }
 
@@ -387,7 +387,9 @@ function vSetup(){return `<div class="card center"><h2>Primeiro acesso</h2><p>Ni
 
 let mode='load';
 function render(){
- document.getElementById('sub').textContent=state?state.comp:'';
+ {const el=document.getElementById('sub');const show=state&&mode==='app'&&['ranking','jogos','palpitar'].includes(view);
+  if(!show)el.innerHTML='';else if(state.comps.length<2)el.textContent=state.comp;
+  else{const open=state.allGames.filter(g=>!started(g));el.innerHTML=`<label style="display:inline-flex;align-items:center;gap:8px"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Campeonato</span><select data-compsel="1" style="font:inherit;font-size:17px;font-weight:600;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 10px;min-height:40px">${state.comps.map(c=>`<option value="${c.id}" ${c.id===curComp?'selected':''} style="color:#12201a">${esc(c.name)}${view==='palpitar'?(n=>` (${n} ${n===1?'aberto':'abertos'})`)(open.filter(g=>g.comp===c.id).length):''}</option>`).join('')}</select></label>`;}}
  renderNav();const m=document.getElementById('main');
  if(mode==='setup')m.innerHTML=vSetup();
  else if(mode==='none'||mode==='invalid')m.innerHTML=vSemAcesso(mode==='invalid');
@@ -441,7 +443,7 @@ document.addEventListener('click',async e=>{const hc=e.target.closest('[data-hc]
  catch(err){toast(err.message||'Algo deu errado');try{if(mode==='app'){await refresh();render();}}catch(e2){}}
  finally{busy=false;b.disabled=false;}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.login){loginId=t.value;render();document.getElementById('li-1')?.focus();return}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.compsel){curComp=+t.value;localStorage.setItem('palpitometro-comp',curComp);lpC=curComp;lpR=null;pickComp();render();return}if(t.dataset?.login){loginId=t.value;render();document.getElementById('li-1')?.focus();return}
  const c=t.dataset?.cas;if(!c)return;if(c==='c'){lpC=+t.value;lpR=null}else lpR=t.value;const o=casOpts();
  if(c==='c')document.getElementById('lp-r').innerHTML=o.r;document.getElementById('lp-g').innerHTML=o.g;});
 document.addEventListener('input',e=>{const k=e.target.dataset?.pk;if(k){(draft[k]??={})[e.target.dataset.side]=e.target.value;}});
