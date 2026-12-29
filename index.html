@@ -135,7 +135,7 @@ async function rpc(fn,args){
  return j;
 }
 function adopt(s){
- const people=s.people.map(p=>({id:p.id,name:p.name,admin:p.admin,linked:p.linked,pin:p.pin,team:p.team||''}));
+ const people=s.people.map(p=>({id:p.id,name:p.name,admin:p.admin,linked:p.linked,pin:p.pin}));
  const games=s.games.map(g=>({id:g.id,comp:g.comp,rodada:g.rodada,t1:g.t1,t2:g.t2,ko:Date.parse(g.ko),r1:g.r1,r2:g.r2,n:g.n}));
  const picks={};s.picks.forEach(k=>{(picks[k.g]??={})[k.p]={a:k.a,b:k.b,via:k.via,by:k.admin?'admin':'self',ok:k.ok,at:Date.parse(k.at)}});
  const picked=new Set((s.picked||[]).map(x=>x[0]+'|'+x[1]));
@@ -146,7 +146,6 @@ function adopt(s){
 let curComp=+(localStorage.getItem('palpitometro-comp')||0)||null, lpC=null, lpR=null, lpP=null, names=null, loginId='';
 function pickComp(){const ids=state.comps.map(c=>c.id);if(!ids.includes(curComp)){const nx=state.allGames.filter(g=>!done(g)).sort((a,b)=>a.ko-b.ko)[0]||[...state.allGames].sort((a,b)=>b.ko-a.ko)[0];curComp=nx?nx.comp:(ids[0]??null);}
  state.games=state.allGames.filter(g=>g.comp===curComp);state.comp=cname(curComp);}
-const TIMES=['América-MG','Athletico-PR','Atlético-GO','Atlético-MG','Bahia','Botafogo','Brasiliense','Ceará','Corinthians','Coritiba','Cruzeiro','Flamengo','Fluminense','Fortaleza','Gama','Goiás','Grêmio','Internacional','Juventude','Náutico','Palmeiras','Paysandu','Remo','Santa Cruz','Santos','São Paulo','Sport','Vasco','Vitória'];
 const cname=id=>state.comps.find(c=>c.id===id)?.name||'';
 function grpAll(gs){const multi=state.comps.length>1,m=new Map();[...gs].sort((a,b)=>a.ko-b.ko).forEach(g=>{const k=g.comp+'|'+g.rodada;if(!m.has(k))m.set(k,{label:(multi?cname(g.comp)+' · ':'')+g.rodada,gs:[]});m.get(k).gs.push(g)});return [...m.values()].map(x=>[x.label,x.gs]);}
 function compBar(cnt){if(state.comps.length<2)return '';return `<nav aria-label="Campeonato" class="row" style="margin-bottom:16px;align-items:center"><span class="small muted" style="font-weight:600">Campeonato:</span>${state.comps.map(c=>`<button class="b${c.id===curComp?' p':''}" data-comp="${c.id}" ${c.id===curComp?'aria-current="true"':''}>${esc(c.name)}${cnt?` (${cnt(c.id)})`:''}</button>`).join('')}</nav>`;}
@@ -253,7 +252,7 @@ function vPalpitar(){
  const multi=false;
  const card=g=>{const k=(state.picks[g.id]||{})[me]||{},d=draft[g.id]||{},a=d.a??k.a??'',b=d.b??k.b??'';
   return `<div class="card">${gameHead(g)}<div class="row" style="justify-content:center"><label class="f" style="align-items:center">${esc(g.t1)}<input class="sc" id="pa-${g.id}" data-pk="${g.id}" data-side="a" inputmode="numeric" type="number" min="0" max="30" value="${esc(a)}"></label><span style="font-size:22px;font-weight:700;padding-top:18px">x</span><label class="f" style="align-items:center">${esc(g.t2)}<input class="sc" id="pb-${g.id}" data-pk="${g.id}" data-side="b" inputmode="numeric" type="number" min="0" max="30" value="${esc(b)}"></label></div><p class="small muted" style="text-align:center">${full(k)?'Palpite salvo; mudar substitui o anterior.':'Fecha no apito, pelo horário de Brasília.'}</p></div>`};
- return bar+`<div class="card" style="margin-bottom:18px"><h2>Palpites de ${esc(state.me.name)}</h2><p>Preencha os dois números de cada jogo e salve. Dá para mudar até o apito. Os jogos que já começaram ficam na aba Jogos.</p>${state.people.find(p=>p.id===me)?.team?'':'<p class="small">Falta escolher seu time do coração: <button class="b" data-go="regras" style="min-height:32px">Escolher na aba Regras</button></p>'}<div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button></div></div>
+ return bar+`<div class="card" style="margin-bottom:18px"><h2>Palpites de ${esc(state.me.name)}</h2><p>Preencha os dois números de cada jogo e salve. Dá para mudar até o apito. Os jogos que já começaram ficam na aba Jogos.</p><div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button></div></div>
  ${[...grp].map(([k,gs])=>`<section style="margin-bottom:22px"><h2 style="margin-bottom:12px">${multi?esc(cname(gs[0].comp))+' · ':''}${esc(gs[0].rodada)}</h2><div class="grid">${gs.map(card).join('')}</div></section>`).join('')}
  <div class="row"><button class="b p" data-act="salvarPalpites">Salvar palpites</button><span class="small muted">Os dois números são obrigatórios em cada jogo.</span></div>`;
 }
@@ -364,7 +363,6 @@ function vRegras(){
  <div class="card"><h2>Ranking</h2><p>Soma dos pontos de todos os jogos, um ranking por competição.</p><p>Sem desempate: quem tem o mesmo total fica na mesma posição. A tela mostra 3 casas.</p><p>A seta compara com a posição no fim da rodada anterior.</p></div>
  <div class="card"><h2>Placar e prazos</h2><p>Vale o placar até o fim da prorrogação; pênaltis não contam.</p><p>O palpite fecha no apito, pelo horário de Brasília, e o dos outros só aparece quando o jogo começa.</p><p>Palpite de papel ou WhatsApp lançado pelo organizador depois do apito vale; ele confere se chegou a tempo.</p></div>
  <div class="card"><h2>Estatísticas</h2><p class="row"><span class="bd">${ART.rei()}</span><span><strong>Rei da partida:</strong> mais pontos no jogo.</span></p><p class="row"><span class="bd">${ART.reirodada()}</span><span><strong>Rei da rodada:</strong> mais pontos somando os jogos da rodada.</span></p><p class="row"><span class="bd">${ART.cravada()}</span><span><strong>Cravada:</strong> acertou o placar exato, mesmo dividido.</span></p><p class="small muted">Empatados levam juntos. Não dão menção.</p></div>
- <div class="card"><h2>Seu time do coração</h2><p class="small muted">Vai servir para estatísticas de torcida no palpitômetro. Escolha da lista ou escreva o nome.</p><div class="row"><label class="f" style="flex:1">Time<input id="mt" list="times" maxlength="40" value="${esc(state.people.find(p=>p.id===state.me.id)?.team||'')}" placeholder="Ex.: Flamengo"></label><button class="b p" data-act="meuTime" style="align-self:flex-end">Salvar time</button></div><datalist id="times">${[...new Set(TIMES.concat(state.people.map(p=>p.team).filter(Boolean)))].sort((a,b)=>a.localeCompare(b)).map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>
  <div class="card"><h2>Seu acesso</h2><p>Você está como <strong>${esc(state.me.name)}</strong>. Em outro aparelho, abra o site, escolha seu nome e digite seu PIN.</p><div class="row"><label class="f">${state.people.find(p=>p.id===state.me.id)?.pin?'Novo PIN':'Criar PIN'} (4 números)<input id="mp-1" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label><label class="f">Repita o PIN<input id="mp-2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label><button class="b p" data-act="meuPin" style="align-self:flex-end">Salvar PIN</button></div><div class="row"><button class="b d" data-act="sair">${armed==='sair'?'Confirmar: sair deste aparelho':'Sair deste aparelho'}</button></div></div></div>`;
 }
 
@@ -421,8 +419,6 @@ const ACT={
   token=t;localStorage.setItem(TKEY,t);if(!(await refresh())){toast('Não consegui entrar');return false}mode='app';view='palpitar';toast('Olá, '+p.name);},
  async meuPin(){const a=val('mp-1').trim(),b=val('mp-2').trim();if(!/^\d{4}$/.test(a)){toast('O PIN tem 4 números');return false}if(a!==b){toast('Os dois PINs não batem');return false}
   await rpc('set_pin',{p_token:token,p_pin:a});toast('PIN salvo');},
- async meuTime(){await rpc('set_my_team',{p_token:token,p_team:val('mt')});toast('Time salvo');},
- async salvaTime(b){const id=b.dataset.p;await rpc('admin_set_team',{p_token:token,p_person:id,p_team:val('tm-'+id)});toast('Time salvo');},
  async apagaPin(b){const id=b.dataset.p;if(armed!=='k'+id){armed='k'+id;return}armed=null;if(!window.confirm(`Apagar o PIN de ${pname(id)}?\n\nNo próximo acesso essa pessoa cria um PIN novo.`))return;await rpc('admin_reset_pin',{p_token:token,p_person:id});toast('PIN apagado');},
  async sair(){if(armed!=='sair'){armed='sair';return}armed=null;try{await rpc('logout',{p_token:token})}catch(e){}localStorage.removeItem(TKEY);token=null;state=null;mode='none';await loadNames();},
  async tiraPessoa(b){const id=b.dataset.p;if(armed!=='p'+id){armed='p'+id;return}armed=null;if(!window.confirm(`Tem certeza que quer remover ${pname(id)}?\n\nOs palpites dessa pessoa também são apagados, e não dá para desfazer.`))return;await rpc('admin_remove_person',{p_token:token,p_person:id});toast('Participante removido');},
