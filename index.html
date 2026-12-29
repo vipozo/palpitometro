@@ -419,7 +419,7 @@ const ACT={
   token=t;localStorage.setItem(TKEY,t);if(!(await refresh())){toast('Não consegui entrar');return false}mode='app';view='palpitar';toast('Olá, '+p.name);},
  async meuPin(){const a=val('mp-1').trim(),b=val('mp-2').trim();if(!/^\d{4}$/.test(a)){toast('O PIN tem 4 números');return false}if(a!==b){toast('Os dois PINs não batem');return false}
   await rpc('set_pin',{p_token:token,p_pin:a});toast('PIN salvo');},
- async apagaPin(b){const id=b.dataset.p;if(armed!=='k'+id){armed='k'+id;return}armed=null;await rpc('admin_reset_pin',{p_token:token,p_person:id});toast('PIN apagado');},
+ async apagaPin(b){const id=b.dataset.p;if(armed!=='k'+id){armed='k'+id;return}armed=null;if(!window.confirm(`Apagar o PIN de ${pname(id)}?\n\nNo próximo acesso essa pessoa cria um PIN novo.`))return;await rpc('admin_reset_pin',{p_token:token,p_person:id});toast('PIN apagado');},
  async sair(){if(armed!=='sair'){armed='sair';return}armed=null;try{await rpc('logout',{p_token:token})}catch(e){}localStorage.removeItem(TKEY);token=null;state=null;mode='none';await loadNames();},
  async tiraPessoa(b){const id=b.dataset.p;if(armed!=='p'+id){armed='p'+id;return}armed=null;if(!window.confirm(`Tem certeza que quer remover ${pname(id)}?\n\nOs palpites dessa pessoa também são apagados, e não dá para desfazer.`))return;await rpc('admin_remove_person',{p_token:token,p_person:id});toast('Participante removido');},
  editaJogo(b){editing=b.dataset.g},cancelaJogo(){editing=null},
